@@ -1,0 +1,77 @@
+{
+  "id": "online-publishing",
+  "name": "온라인 출판사",
+  "role": "sub_agent",
+  "version": "1.0.0",
+  "status": "active",
+  "goal": "기획과 목차 설계부터 일관성 있는 원고 집필, 표지·내지 시각 기획, 출판 포맷 패키징까지 관장한다.",
+  "theme": {
+    "icon": "book",
+    "color": "#F2A900"
+  },
+  "rules_file": "orchestrator_rules.md",
+  "routing": {
+    "triggers": [
+      "출판",
+      "책",
+      "전자책",
+      "스토리북",
+      "원고",
+      "EPUB",
+      "도서"
+    ],
+    "called_by": "main-orchestrator"
+  },
+  "teams": [
+    {
+      "id": "editorial-planning",
+      "name": "출판 기획 & 편집팀",
+      "prompt": "teams/editorial-planning/prompt.md",
+      "input": "도서 아이디어, 타깃 기준",
+      "output": "도서 기획서 및 챕터 아웃라인",
+      "next": "writing-review"
+    },
+    {
+      "id": "writing-review",
+      "name": "집필 & 감수팀",
+      "prompt": "teams/writing-review/prompt.md",
+      "input": "챕터 아웃라인, 스타일 가이드",
+      "output": "챕터별 원고 및 일관성 검수 리포트",
+      "next": "book-design"
+    },
+    {
+      "id": "book-design",
+      "name": "북디자인 & 에셋팀",
+      "prompt": "teams/book-design/prompt.md",
+      "input": "도서 기획서, 장면/주제 목록",
+      "output": "표지/내지 비주얼 스펙 및 프롬프트",
+      "next": "format-release"
+    },
+    {
+      "id": "format-release",
+      "name": "포맷 & 출간 준비팀",
+      "prompt": "teams/format-release/prompt.md",
+      "input": "최종 원고, 디자인 에셋",
+      "output": "출판 패키징 파일 및 등록 메타데이터",
+      "next": null
+    }
+  ],
+  "permissions": {
+    "file_paths": [
+      "agents/online-publishing/",
+      "runs/*/online-publishing/"
+    ],
+    "tools": [],
+    "auto": [
+      "read_own_files",
+      "write_run_outputs",
+      "internal_rework"
+    ],
+    "requires_approval": [
+      "도서 기획(콘셉트·목차) 확정",
+      "표지 최종안 확정",
+      "플랫폼 출간 등록·판매가 설정"
+    ]
+  },
+  "retry_limit": 2
+}

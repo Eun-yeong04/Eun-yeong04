@@ -1,0 +1,80 @@
+{
+  "updated": "2026-12-03",
+  "agents": [
+    {
+      "id": "main-orchestrator",
+      "name": "메인 에이전트 (총괄 오케스트레이터)",
+      "role": "orchestrator",
+      "status": "active",
+      "path": "agents/main-orchestrator/"
+    },
+    {
+      "id": "youtube-shorts",
+      "no": "01",
+      "name": "유튜브 쇼츠제작소",
+      "role": "sub_agent",
+      "status": "active",
+      "path": "agents/youtube-shorts/",
+      "triggers": [
+        "쇼츠",
+        "숏폼",
+        "유튜브",
+        "영상",
+        "릴스용 영상 원본"
+      ]
+    },
+    {
+      "id": "online-shop",
+      "no": "02",
+      "name": "온라인쇼핑몰 판매",
+      "role": "sub_agent",
+      "status": "active",
+      "path": "agents/online-shop/",
+      "triggers": [
+        "상품",
+        "쇼핑몰",
+        "스토어",
+        "상세페이지",
+        "가격",
+        "재고",
+        "CS",
+        "리뷰"
+      ]
+    },
+    {
+      "id": "online-marketing",
+      "no": "03",
+      "name": "온라인 마케팅 (인스타·스레드·X)",
+      "role": "sub_agent",
+      "status": "active",
+      "path": "agents/online-marketing/",
+      "triggers": [
+        "인스타",
+        "인스타그램",
+        "스레드",
+        "X",
+        "트위터",
+        "SNS",
+        "캠페인 홍보",
+        "카드뉴스"
+      ]
+    },
+    {
+      "id": "online-publishing",
+      "no": "04",
+      "name": "온라인 출판사",
+      "role": "sub_agent",
+      "status": "active",
+      "path": "agents/online-publishing/",
+      "triggers": [
+        "출판",
+        "책",
+        "전자책",
+        "스토리북",
+        "원고",
+        "EPUB",
+        "도서"
+      ]
+    }
+  ]
+}

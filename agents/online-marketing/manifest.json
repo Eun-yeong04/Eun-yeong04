@@ -1,0 +1,78 @@
+{
+  "id": "online-marketing",
+  "name": "온라인 마케팅 (인스타·스레드·X)",
+  "role": "sub_agent",
+  "version": "1.0.0",
+  "status": "active",
+  "goal": "채널별 알고리즘과 문법에 맞춰 콘텐츠를 변형·발행 준비하고, 반응 지표로 다음 콘텐츠를 개선한다.",
+  "theme": {
+    "icon": "megaphone",
+    "color": "#E1306C"
+  },
+  "rules_file": "orchestrator_rules.md",
+  "routing": {
+    "triggers": [
+      "인스타",
+      "인스타그램",
+      "스레드",
+      "X",
+      "트위터",
+      "SNS",
+      "캠페인 홍보",
+      "카드뉴스"
+    ],
+    "called_by": "main-orchestrator"
+  },
+  "teams": [
+    {
+      "id": "channel-calendar",
+      "name": "채널 전략 & 캘린더팀",
+      "prompt": "teams/channel-calendar/prompt.md",
+      "input": "캠페인 목표, 브랜드 톤앤매너",
+      "output": "채널별 콘텐츠 캘린더 및 슬롯 배정",
+      "next": "creative"
+    },
+    {
+      "id": "creative",
+      "name": "크리에이티브 제작팀",
+      "prompt": "teams/creative/prompt.md",
+      "input": "채널 캘린더, 소스 콘텐츠",
+      "output": "인스타/스레드/X별 초안 세트",
+      "next": "scheduling-distribution"
+    },
+    {
+      "id": "scheduling-distribution",
+      "name": "스케줄링 & 배포팀",
+      "prompt": "teams/scheduling-distribution/prompt.md",
+      "input": "승인된 채널별 콘텐츠",
+      "output": "예약 발행 큐 및 배포 로그",
+      "next": "analytics-feedback"
+    },
+    {
+      "id": "analytics-feedback",
+      "name": "성과 분석 & 피드백팀",
+      "prompt": "teams/analytics-feedback/prompt.md",
+      "input": "채널 성과 데이터",
+      "output": "주간 성과 리포트 및 개선 지시안",
+      "next": null
+    }
+  ],
+  "permissions": {
+    "file_paths": [
+      "agents/online-marketing/",
+      "runs/*/online-marketing/"
+    ],
+    "tools": [],
+    "auto": [
+      "read_own_files",
+      "write_run_outputs",
+      "internal_rework"
+    ],
+    "requires_approval": [
+      "캠페인 목표·주간 캘린더 확정",
+      "실제 게시·예약 발행",
+      "유료 광고(부스트) 집행"
+    ]
+  },
+  "retry_limit": 2
+}
