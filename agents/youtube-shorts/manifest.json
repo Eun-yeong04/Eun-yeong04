@@ -2,7 +2,7 @@
   "id": "youtube-shorts",
   "name": "유튜브 쇼츠제작소",
   "role": "sub_agent",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "active",
   "goal": "트렌드 발굴부터 숏폼 영상·자막·메타데이터 패키지 제작, 업로드 대기열 생성까지 완결한다.",
   "theme": {
