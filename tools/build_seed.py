@@ -39,6 +39,7 @@ def main() -> None:
         if m["role"] == "sub_agent":
             doc.update({
                 "triggers": m["routing"]["triggers"],
+                "routeRule": m["routing"].get("rule", ""),
                 "approvals": m["permissions"]["requires_approval"],
                 "done": section(rules, 4),
                 "forbid": section(rules, 5),

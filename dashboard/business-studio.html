@@ -188,7 +188,6 @@ const fmt = t => { if (!t) return ""; const d = new Date(t); return `${d.getMont
 const STATUS = {queued:"대기열", running:"실행 중", waiting_approval:"승인 대기", completed:"완료", failed:"실패"};
 const ICONS = {video:"▶", "shopping-bag":"￦", megaphone:"✦", book:"❡", sparkles:"✧", mail:"✉", command:"◆"};
 const SWATCH = ["#E4002B","#0057B8","#00875A","#F2A900","#7A3FD1","#E1306C","#008C95","#3B3B3B"];
-const REQUIRED_APPROVALS = ["기획·방향 확정","외부 공개·발행 직전"];
 const ID_RE = /^[a-z][a-z0-9-]{1,40}$/;
 const S = { db:null, sample:null, downloads:null, desktop:null, user:null, canWrite:true,
   agents:{}, runs:[], approvals:[], decisions:[], outputs:[], common:"", loaded:false,
@@ -205,8 +204,28 @@ async function logDecision(type, target, reason, runId){
   if (!S.db) return;
   try { await S.db.collection("decisions").add({ at:now(), type, target, reason, runId: runId||null }); } catch(e) {}
 }
-async function saveRun(run){ run.updatedAt = now(); const {id, ...data} = run; await S.db.doc(`runs/${id}`).set(data); }
+/* 지시(run)는 여러 사업팀 작업(task)을 가진다. 사업팀 작업은 서로 격리돼 병렬로 진행되고,
+   같은 run 문서에 쓰는 일은 한 줄로 세워(직렬화) 서로 덮어쓰지 않게 한다. */
+const RUNS = new Map();               // runId -> 이 화면이 아는 최신 run
+const runOf = id => RUNS.get(id) || S.runs.find(r=>r.id===id);
+let writeQ = Promise.resolve();
+function patchTask(runId, taskId, patch){
+  const job = writeQ.then(async () => {
+    const cur = runOf(runId); if (!cur) throw new Error("실행 기록을 찾을 수 없어요");
+    const run = structuredClone(cur);
+    const t = run.tasks.find(x=>x.id===taskId); if (!t) throw new Error("작업을 찾을 수 없어요");
+    Object.assign(t, typeof patch === "function" ? patch(t) : patch);
+    run.updatedAt = now(); RUNS.set(runId, run);
+    const { id, ...data } = run; await S.db.doc(`runs/${id}`).set(data);
+    return t;
+  });
+  writeQ = job.catch(() => {});
+  return job;
+}
+async function saveRun(run){ run.updatedAt = now(); RUNS.set(run.id, structuredClone(run)); const {id, ...data} = run; await S.db.doc(`runs/${id}`).set(data); }
 async function addApproval(a){ await S.db.collection("approvals").add({ status:"waiting", at:now(), ...a }); }
+const PAID_API_APPROVAL = "가격·결제·유료 API 호출 직전";
+const REQUIRED_APPROVALS = ["기획·방향 확정","외부 공개·발행 직전",PAID_API_APPROVAL];
 
 /* ---------- main agent: plan a goal ---------- */
 function keywordRoute(goal){
@@ -215,39 +234,42 @@ function keywordRoute(goal){
     .map(a => ({ agent:a.id, title:`${a.name}: ${goal}`, priority:"P1" }));
 }
 async function planGoal(goal){
-  let tasks = [], summary = goal;
+  let tasks = [], summary = goal, assumptions = [], options = [];
   if (S.sample) {
-    const reg = activeAgents().map(a => `- ${a.id} | ${a.name} | 목표: ${a.goal} | 호출 키워드: ${(a.triggers||[]).join(", ")}`).join("\n");
+    const reg = activeAgents().map(a => `- ${a.id} | ${a.name} | 목표: ${a.goal} | 호출 조건: ${a.routeRule||"-"} | 키워드: ${(a.triggers||[]).join(", ")}`).join("\n");
     const prompt = `너는 "온라인 사업제작소"의 메인 에이전트(총괄 오케스트레이터)다. 사용자의 목표를 서브에이전트 태스크로 나눈다.
-규칙: 등록된 에이전트만 쓴다. 목표와 관계없는 에이전트는 넣지 않는다. 한 에이전트에 태스크는 최대 1개. 우선순위는 P0(긴급)/P1(이번 주)/P2(여유).
+규칙: 등록된 에이전트만 쓴다. 각 에이전트의 호출 조건(라우팅 규칙)에 맞는 에이전트만 넣는다. 한 에이전트에 태스크는 최대 1개. 우선순위는 P0(긴급)/P1(이번 주)/P2(여유).
+목표가 모호하면 묻지 말고 합리적인 기본값으로 정해 assumptions에 적고, 다르게 할 수 있는 선택지 2~3개를 options에 적는다.
 등록된 서브에이전트:
 ${reg}
 
 사용자 목표: ${goal}
 
-JSON 하나만 답하라: {"summary":"목표를 한 문장으로","tasks":[{"agent":"에이전트 id","title":"이 에이전트가 할 일 한 문장","priority":"P1"}]}`;
+JSON 하나만 답하라: {"summary":"목표를 한 문장으로","assumptions":["정한 기본값"],"options":["다른 선택지"],"tasks":[{"agent":"에이전트 id","title":"이 에이전트가 할 일 한 문장","priority":"P1"}]}`;
     try {
       const r = await S.sample.json(prompt, { modelTier:"quick", signal:S.ctl?.signal });
       summary = String(r?.summary || goal);
+      assumptions = (Array.isArray(r?.assumptions)?r.assumptions:[]).map(String).slice(0,4);
+      options = (Array.isArray(r?.options)?r.options:[]).map(String).slice(0,3);
       tasks = (Array.isArray(r?.tasks)?r.tasks:[]).filter(t => S.agents[t.agent]?.status==="active");
     } catch(e) { if (e?.code === "cancelled") throw e; }
   }
   if (!tasks.length) tasks = keywordRoute(goal);
   const seen = new Set(); tasks = tasks.filter(t => !seen.has(t.agent) && seen.add(t.agent));
-  return { summary, tasks };
+  return { summary, tasks, assumptions, options };
 }
 
 async function giveCommand(goal){
   if (!S.db || !S.canWrite) return toast("저장 권한이 없어 지시할 수 없어요.");
   setBusy(true);
   try {
-    const { summary, tasks } = await planGoal(goal);
+    const { summary, tasks, assumptions, options } = await planGoal(goal);
     if (!tasks.length) { toast("이 목표를 맡을 에이전트가 없어요. 새 서브에이전트를 만들어 보세요."); return; }
     const d = new Date(), id = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-    const run = { id, goal, summary, createdAt:now(), tasks: tasks.map((t,i) => ({ id:`t${i+1}`, agent:t.agent, title:t.title, priority:t.priority||"P1", stage:0, status:"queued", retries:0, note:"" })) };
+    const run = { id, goal, summary, assumptions, options, createdAt:now(), tasks: tasks.map((t,i) => ({ id:`t${i+1}`, agent:t.agent, title:t.title, priority:t.priority||"P1", stage:0, status:"queued", retries:0, errors:0, note:"" })) };
     await saveRun(run);
     if (!S.runs.some(r=>r.id===id)) S.runs = [run, ...S.runs];
-    await logDecision("ASSIGN", tasks.map(t=>t.agent).join(", "), `목표 "${summary}" 배분`, id);
+    await logDecision("ASSIGN", tasks.map(t=>t.agent).join(", "), `목표 "${summary}" 배분${tasks.length>1?" (사업팀별 병렬 실행)":""}`, id);
     $("cmdIn").value = "";
     toast(`${tasks.length}개 사업팀에 배분했어요. 기획 단계를 시작해요.`);
     await drive(id);
@@ -258,6 +280,8 @@ async function giveCommand(goal){
 /* ---------- task engine ---------- */
 const handoff = text => { const i = text.lastIndexOf("## 인계 요약"); return (i>=0 ? text.slice(i) : text.slice(-1500)).slice(0,1800); };
 const clip = (s,n) => { s = String(s||""); return s.length>n ? s.slice(0,n)+"\n…(생략)" : s; };
+const progress = {};
+function sayProgress(){ const v = Object.values(progress); say(v.length ? v.join(" · ") : ""); }
 
 async function runTeam(run, t){
   const a = S.agents[t.agent], team = a.teams[t.stage];
@@ -276,16 +300,21 @@ ${clip(team.prompt, 3500)}
 [이번 작업]
 목표: ${run.summary || run.goal}
 이 사업팀이 맡은 일: ${t.title}
+${(run.assumptions||[]).length ? "메인 에이전트가 정한 기본값: " + run.assumptions.join(" / ") : ""}
 
 [앞 단계 인계]
 ${prev ? handoff(prev.text) : "없음 (첫 단계)"}
 ${t.note ? `\n[수정 지시 — 반드시 반영]\n${t.note}\n` : ""}
-지시: 팀 지침의 출력 항목을 빠짐없이 한국어 마크다운으로 작성하라. 파일이 여러 개면 "### 파일명" 제목으로 나눠라. 실제 업로드·발행·결제·가격 확정·유료 API 호출은 하지 말고 필요한 곳에 "(승인 필요)"라고 표시하라. 확인되지 않은 수치는 "추정"이라고 적어라. 마지막에 "## 인계 요약" 제목 아래 10줄 이내로 다음 팀이 알아야 할 핵심을 적어라.`;
-  const r = await S.sample(prompt, { modelTier:"default", signal:S.ctl?.signal, onText:({text}) => say(`${a.name} · ${team.name} 작성 중 ${(text.length/1000).toFixed(1)}k`) });
-  const doc = { runId:run.id, taskId:t.id, agent:a.id, team:team.id, teamName:team.name, agentName:a.name, title:`${team.name} 산출물`, text:r.text, at:now(), retry:t.retries };
-  const ref = await S.db.collection("outputs").add(doc);
-  if (!S.outputs.some(o=>o.id===ref.id)) S.outputs = [{ id:ref.id, ...doc }, ...S.outputs];
-  return { id:ref.id, text:r.text };
+지시: 팀 지침의 출력 항목을 빠짐없이 한국어 마크다운으로 작성하라. 파일이 여러 개면 "### 파일명" 제목으로 나눠라. 실제 업로드·발행·결제·가격 확정·외부 유료 API 호출은 하지 말고 필요한 곳에 "(승인 필요)"라고 표시하라. 확인되지 않은 수치는 "추정"이라고 적어라. 모호한 부분은 합리적인 기본값으로 채우고 "(기본값)"이라고 표시하라. 마지막에 "## 인계 요약" 제목 아래 10줄 이내로 다음 팀이 알아야 할 핵심을 적어라.`;
+  const key = `${run.id}/${t.id}`;
+  try {
+    const r = await S.sample(prompt, { modelTier:"default", signal:S.ctl?.signal, onText:({text}) => { progress[key] = `${a.name} ${team.name} ${(text.length/1000).toFixed(1)}k`; sayProgress(); } });
+    if (!String(r.text||"").trim()) throw new Error("AI가 빈 답을 보냈어요");
+    const doc = { runId:run.id, taskId:t.id, agent:a.id, team:team.id, teamName:team.name, agentName:a.name, title:`${team.name} 산출물`, text:r.text, at:now(), retry:t.retries };
+    const ref = await S.db.collection("outputs").add(doc);
+    if (!S.outputs.some(o=>o.id===ref.id)) S.outputs = [{ id:ref.id, ...doc }, ...S.outputs];
+    return { id:ref.id, text:r.text };
+  } finally { delete progress[key]; sayProgress(); }
 }
 
 async function qaCheck(run, t){
@@ -308,61 +337,76 @@ JSON 하나만 답하라: {"pass":true|false,"issues":["고칠 점 (최대 4개,
   return { pass: !!r?.pass, issues: Array.isArray(r?.issues)?r.issues.map(String).slice(0,4):[], fix: String(r?.fix_team||"") };
 }
 
+// 한 단계 실행. 다음에도 이어서 돌릴 게 있으면 true.
 async function step(runId, taskId){
-  const run = S.runs.find(r=>r.id===runId); if (!run) return false;
-  const t = run.tasks.find(x=>x.id===taskId); if (!t || t.status!=="queued") return false;
-  const a = S.agents[t.agent];
-  if (!a || a.status!=="active") { t.status="failed"; t.note="에이전트를 찾을 수 없거나 비활성 상태예요."; await saveRun(run); return false; }
+  const run = runOf(runId); const t0 = run?.tasks.find(x=>x.id===taskId);
+  if (!t0 || t0.status!=="queued") return false;
+  const a = S.agents[t0.agent];
+  if (!a || a.status!=="active") {
+    await patchTask(runId, taskId, { status:"waiting_approval", note:"에이전트를 찾을 수 없거나 비활성 상태예요." });
+    await addApproval({ kind:"task", escalate:true, runId, taskId, agent:t0.agent, team:"", point:"사용자 개입 필요", what:`${t0.agent} 에이전트가 없거나 꺼져 있어 진행할 수 없어요.`, ifApprove:"이 작업을 완료로 정리해요.", ifReject:"에이전트를 다시 켠 뒤 수정 지시대로 다시 시도해요." });
+    return false;
+  }
   if (!S.sample) { toast("AI 실행 권한이 없어 진행할 수 없어요."); return false; }
-  t.status="running"; await saveRun(run);
+  let t = await patchTask(runId, taskId, x => ({ status:"running", stage: Math.min(x.stage, a.teams.length-1) }));
+  const team = a.teams[t.stage];
   try {
-    if (t.stage >= a.teams.length) t.stage = a.teams.length - 1;
-    const team = a.teams[t.stage];
-    await runTeam(run, t);
-    t.note = "";
+    await runTeam(runOf(runId), t);
     if (t.stage === 0) {
-      t.status = "waiting_approval";
-      await addApproval({ kind:"task", runId:run.id, taskId:t.id, agent:a.id, team:team.id, point:"기획·방향 확정", what:`${a.name}의 기획안을 확정할까요? (${t.title})`, ifApprove:"다음 팀으로 넘어가 제작을 시작해요.", ifReject:"적어 주신 수정 지시로 기획을 다시 써요." });
-    } else if (t.stage === a.teams.length - 1) {
-      say(`${a.name} 최종 검수 중`);
-      const qa = await qaCheck(run, t);
-      if (qa.pass) {
-        t.status = "waiting_approval";
-        await addApproval({ kind:"task", runId:run.id, taskId:t.id, agent:a.id, team:team.id, point:"외부 공개·발행 직전", what:`${a.name}의 최종 패키지가 검수를 통과했어요. 공개·발행 준비 완료로 확정할까요?`, ifApprove:"완료로 표시해요. 실제 업로드·등록은 대표님이 직접 하거나 다음 단계에서 연결해요.", ifReject:"수정 지시를 반영해 마지막 팀이 다시 작업해요." });
-        await logDecision("QA_PASS", `${a.id}`, "최종 검수 통과", run.id);
-      } else if (t.retries < 2) {
-        t.retries++;
-        const fi = Math.max(1, a.teams.findIndex(x=>x.id===qa.fix));
-        t.stage = fi > 0 ? fi : a.teams.length-1;
-        t.note = qa.issues.join("\n"); t.status = "queued";
-        await logDecision("REWORK", `${a.id}/${a.teams[t.stage].id}`, `검수 반려 ${t.retries}회차: ${qa.issues[0]||"기준 미달"}`, run.id);
-      } else {
-        t.status = "waiting_approval";
-        await addApproval({ kind:"task", escalate:true, runId:run.id, taskId:t.id, agent:a.id, team:team.id, point:"재시도 2회 초과", what:`${a.name} 산출물이 검수를 2번 다시 해도 통과하지 못했어요.\n남은 문제: ${qa.issues.join(" / ")}`, ifApprove:"남은 문제를 감수하고 완료로 표시해요.", ifReject:"수정 지시를 적어 주시면 그대로 한 번 더 작업해요." });
-        await logDecision("ESCALATE", a.id, "재시도 상한 초과, 대표 판단 요청", run.id);
-      }
-    } else { t.stage++; t.status = "queued"; }
-    await saveRun(run);
-    return t.status === "queued";
+      await patchTask(runId, taskId, { status:"waiting_approval", note:"", errors:0 });
+      await addApproval({ kind:"task", runId, taskId, agent:a.id, team:team.id, point:"기획·방향 확정", what:`${a.name}의 기획안을 확정할까요? (${t.title})`, ifApprove:"다음 팀으로 넘어가 제작을 시작해요.", ifReject:"적어 주신 수정 지시로 기획을 다시 써요." });
+      return false;
+    }
+    if (t.stage < a.teams.length - 1) { await patchTask(runId, taskId, { stage:t.stage+1, status:"queued", note:"", errors:0 }); return true; }
+    progress[`${runId}/${taskId}`] = `${a.name} 최종 검수`; sayProgress();
+    const qa = await qaCheck(runOf(runId), t).finally(() => { delete progress[`${runId}/${taskId}`]; sayProgress(); });
+    if (qa.pass) {
+      await patchTask(runId, taskId, { status:"waiting_approval", note:"", errors:0 });
+      await addApproval({ kind:"task", runId, taskId, agent:a.id, team:team.id, point:"외부 공개·발행 직전", what:`${a.name}의 최종 패키지가 검수를 통과했어요. 공개·발행 준비 완료로 확정할까요?\n가격 확정·결제·외부 유료 API 호출이 필요한 항목은 산출물에 "(승인 필요)"로 표시돼 있어요.`, ifApprove:"완료로 표시해요. 실제 업로드·등록·결제는 대표님이 직접 하거나 다음 단계에서 연결해요.", ifReject:"수정 지시를 반영해 마지막 팀이 다시 작업해요." });
+      await logDecision("QA_PASS", a.id, "최종 검수 통과", runId);
+      return false;
+    }
+    if (t.retries < 2) {
+      const fi = a.teams.findIndex(x=>x.id===qa.fix);
+      const stage = fi > 0 ? fi : a.teams.length-1;
+      await patchTask(runId, taskId, x => ({ retries:x.retries+1, stage, note:qa.issues.join("\n"), status:"queued" }));
+      await logDecision("REWORK", `${a.id}/${a.teams[stage].id}`, `검수 반려 ${t.retries+1}회차: ${qa.issues[0]||"기준 미달"}`, runId);
+      return true;
+    }
+    await patchTask(runId, taskId, { status:"waiting_approval" });
+    await addApproval({ kind:"task", escalate:true, runId, taskId, agent:a.id, team:team.id, point:"재시도 2회 초과", what:`${a.name} 산출물이 검수를 2번 다시 해도 통과하지 못했어요.\n남은 문제: ${qa.issues.join(" / ")}`, ifApprove:"남은 문제를 감수하고 완료로 표시해요.", ifReject:"수정 지시를 적어 주시면 그대로 한 번 더 작업해요." });
+    await logDecision("ESCALATE", a.id, "검수 재시도 상한 초과, 대표 판단 요청", runId);
+    return false;
   } catch(e) {
-    if (e?.code === "cancelled") { t.status="queued"; await saveRun(run); throw e; }
-    t.status = "failed"; t.note = "오류: " + errText(e); await saveRun(run);
-    await logDecision("FAILED", `${t.agent}`, t.note, run.id);
+    if (e?.code === "cancelled") { await patchTask(runId, taskId, { status:"queued" }).catch(()=>{}); throw e; }
+    // 오류도 같은 단계를 최대 2회 자동 재시도, 그 뒤엔 대표 개입 대기 (다른 사업팀은 계속 진행)
+    const msg = errText(e);
+    const cur = runOf(runId)?.tasks.find(x=>x.id===taskId), n = (cur?.errors||0) + 1;
+    if (n <= 2 && e?.code !== "not_granted") {
+      await patchTask(runId, taskId, { status:"queued", errors:n }).catch(()=>{});
+      await logDecision("RETRY", `${a.id}/${team.id}`, `오류 재시도 ${n}/2: ${msg}`, runId);
+      await new Promise(r => setTimeout(r, 1500 * n));
+      return true;
+    }
+    await patchTask(runId, taskId, { status:"waiting_approval", errors:0, note:"오류: " + msg }).catch(()=>{});
+    await addApproval({ kind:"task", escalate:true, runId, taskId, agent:a.id, team:team.id, point:"사용자 개입 필요", what:`${a.name} · ${team.name}에서 오류가 3번 났어요. 다른 사업팀은 계속 진행 중이에요.\n오류: ${msg}`, ifApprove:"이 작업을 지금 상태로 완료 처리해요.", ifReject:"수정 지시를 반영해 같은 단계부터 다시 시도해요." }).catch(()=>{});
+    await logDecision("ESCALATE", a.id, "오류 재시도 상한 초과: " + msg, runId);
     return false;
   }
 }
 
+// 사업팀 작업 하나를 승인 지점이나 끝까지 이어서 진행
+async function chain(runId, taskId){ let guard = 0; while (guard++ < 20 && await step(runId, taskId)); }
+// 사업팀은 서로 격리: 병렬로 돌리고, 하나가 실패해도 나머지는 끝까지 진행
 async function drive(runId){
-  // 사업팀은 서로 격리: 한 팀이 실패해도 나머지는 계속 진행
-  let guard = 0;
-  while (guard++ < 40) {
-    const run = S.runs.find(r=>r.id===runId); if (!run) { await new Promise(r=>setTimeout(r,500)); continue; }
-    const next = run.tasks.find(t=>t.status==="queued"); if (!next) break;
-    await step(runId, next.id);
-  }
+  const run = runOf(runId); if (!run) return;
+  const queued = run.tasks.filter(t=>t.status==="queued").map(t=>t.id);
+  const res = await Promise.allSettled(queued.map(id => chain(runId, id)));
+  const cancelled = res.find(r => r.status==="rejected" && r.reason?.code==="cancelled");
   say("");
+  if (cancelled) throw cancelled.reason;
 }
-async function driveAll(){ setBusy(true); try { for (const r of S.runs.filter(r=>r.tasks.some(t=>t.status==="queued"))) await drive(r.id); } catch(e) { if (e?.code!=="cancelled") toast(errText(e)); } finally { setBusy(false); } }
+async function driveAll(){ setBusy(true); try { const ids = S.runs.filter(r=>r.tasks.some(t=>t.status==="queued")).map(r=>r.id); const res = await Promise.allSettled(ids.map(drive)); const bad = res.find(r=>r.status==="rejected" && r.reason?.code!=="cancelled"); if (bad) toast(errText(bad.reason)); } finally { setBusy(false); } }
 
 function setBusy(b){ S.busy=b; if (b) S.ctl = new AbortController(); $("cmdBtn").disabled=b; $("stopBtn").hidden=!b; if(!b){ say(""); } soft(); }
 function say(msg){ $("sub").textContent = msg || "메인 에이전트가 4개 사업팀을 지휘하는 관제실"; }
@@ -374,37 +418,47 @@ async function decide(ap, ok, note){
   try {
     await S.db.doc(`approvals/${ap.id}`).update({ status: ok?"approved":"rejected", decidedAt:now(), note: note||"" });
     if (ap.kind === "task") {
-      const run = S.runs.find(r=>r.id===ap.runId), t = run?.tasks.find(x=>x.id===ap.taskId);
-      if (t) {
-        const a = S.agents[t.agent];
-        if (ok) {
-          if (ap.point === "기획·방향 확정") { t.stage = 1; t.status = "queued"; }
-          else { t.status = "completed"; }
-        } else if (ap.stop) { t.status = "failed"; t.note = "대표 중단: " + (note||""); }
-        else { t.status = "queued"; t.note = note || "대표 반려: 더 구체적이고 완성도 있게 다시 작성"; if (ap.escalate) t.retries = 0; }
-        await saveRun(run);
+      if (runOf(ap.runId)?.tasks.some(x=>x.id===ap.taskId)) {
+        let patch;
+        if (ok) patch = ap.point === "기획·방향 확정" ? { stage:1, status:"queued", note:"" } : { status:"completed", note:"" };
+        else if (ap.stop) patch = { status:"failed", note:"대표 중단: " + (note||"") };
+        else patch = x => ({ status:"queued", note: note || "대표 반려: 더 구체적이고 완성도 있게 다시 작성", errors:0, retries: ap.escalate ? 0 : x.retries });
+        await patchTask(ap.runId, ap.taskId, patch);
       }
       await logDecision(ok?"APPROVED":(ap.stop?"STOPPED":"REWORK"), `${ap.agent}/${ap.team}`, note || ap.point, ap.runId);
-      if (S.agents[ap.agent] && run?.tasks.some(x=>x.status==="queued") && !S.busy) { setBusy(true); try { await drive(ap.runId); } catch(e){} finally { setBusy(false); } }
+      if (runOf(ap.runId)?.tasks.some(x=>x.status==="queued") && !S.busy) { setBusy(true); try { await drive(ap.runId); } catch(e){} finally { setBusy(false); } }
     } else if (ap.kind === "agent_register") {
       if (ok) { await S.db.doc(`agents/${ap.agent}`).update({ status:"active", version:"1.0.0", updatedAt:now() }); await logDecision("REGISTER", ap.agent, "대표 승인으로 정식 등록"); }
       else await logDecision("REJECTED", ap.agent, "신규 등록 반려: " + (note||""));
     } else if (ap.kind === "rule_change") {
-      if (ok) await applyPromptChange(ap.agent, ap.team, ap.after, "중대", ap.reason, ap.before);
-      else await logDecision("REJECTED", `${ap.agent}/${ap.team}`, "중대 규칙 변경 반려");
+      if (ok) await applyChange(ap.agent, ap.target || { kind:"team", team:ap.team }, ap.after, "중대", ap.reason, ap.before);
+      else await logDecision("REJECTED", `${ap.agent}/${ap.team||ap.target?.kind||""}`, "중대 규칙 변경 반려");
     }
   } catch(e) { toast("처리 실패: " + errText(e)); }
 }
 
-/* ---------- rule edits ---------- */
+/* ---------- rule edits: 팀 프롬프트 · 운영 규칙 · 워크플로우 순서 ---------- */
 function bump(v, major){ const [a,b,c] = String(v||"1.0.0").split(".").map(Number); return major ? `${a}.${b+1}.0` : `${a}.${b}.${c+1}`; }
-async function applyPromptChange(agentId, teamId, after, level, reason, before){
-  const a = S.agents[agentId]; const teams = a.teams.map(t => t.id===teamId ? { ...t, prompt: after } : t);
+const targetLabel = (a, tg) => tg.kind === "rules" ? "운영 규칙" : tg.kind === "order" ? "워크플로우 순서" : (a.teams.find(t=>t.id===tg.team)?.name || tg.team) + " 프롬프트";
+async function applyChange(agentId, target, after, level, reason, before){
+  const a = S.agents[agentId]; const upd = {};
+  let prev;
+  if (target.kind === "rules") { prev = a.rules || ""; upd.rules = after; }
+  else if (target.kind === "order") { prev = a.teams.map(t=>t.id).join("\n"); const ids = String(after).split("\n"); upd.teams = ids.map(id => a.teams.find(t=>t.id===id)).filter(Boolean); if (upd.teams.length !== a.teams.length) throw new Error("팀 순서가 맞지 않아요"); }
+  else { prev = a.teams.find(t=>t.id===target.team)?.prompt || ""; upd.teams = a.teams.map(t => t.id===target.team ? { ...t, prompt: after } : t); }
   const version = bump(a.version, level==="중대");
-  await S.db.doc(`agents/${agentId}`).update({ teams, version, updatedAt:now() });
-  await S.db.collection(`agents/${agentId}/changes`).add({ at:now(), team:teamId, level, reason: reason||"", before: before ?? (a.teams.find(t=>t.id===teamId)?.prompt||""), after, version });
-  await logDecision("RULE_EDIT", `${agentId}/${teamId}`, `${level} 변경 v${version}: ${reason||"대시보드에서 수정"}`);
+  await S.db.doc(`agents/${agentId}`).update({ ...upd, version, updatedAt:now() });
+  await S.db.collection(`agents/${agentId}/changes`).add({ at:now(), team: target.kind==="team" ? target.team : `_${target.kind}`, level, reason: reason||"", before: before ?? prev, after, version });
+  await logDecision("RULE_EDIT", `${agentId}/${target.kind==="team"?target.team:target.kind}`, `${level} 변경 v${version}: ${reason||"대시보드에서 수정"}`);
   toast(`저장했어요 (v${version})`);
+}
+async function proposeOrSave(a, target, before, after, level, why){
+  if (after === before) return toast("바뀐 내용이 없어요.");
+  if (!S.canWrite) return toast("수정 권한이 없어요.");
+  if (level === "중대") {
+    await addApproval({ kind:"rule_change", agent:a.id, team: target.team||"", target, point:"규칙·워크플로우 대폭 수정", what:`${a.name} · ${targetLabel(a,target)}을(를) 크게 바꿔요.\n이유: ${why||"(없음)"}`, ifApprove:"새 내용을 적용하고 버전을 올려요.", ifReject:"지금 내용을 그대로 둬요.", before, after, reason: why });
+    toast("승인함에 올렸어요.");
+  } else await applyChange(a.id, target, after, "경미", why, before);
 }
 function lineDiff(a, b){
   const A = String(a).split("\n"), B = String(b).split("\n"), sa = new Set(A), sb = new Set(B);
@@ -470,7 +524,7 @@ function renderBoard(v, c){
   bindAp(v); const rb=$("resume"); if (rb) rb.onclick = driveAll;
 }
 function runHtml(r){
-  return `<div class="run"><div class="meta small muted">${fmt(r.createdAt)} · ${esc(r.id)}</div><b>${esc(r.summary||r.goal)}</b>
+  return `<div class="run"><div class="meta small muted">${fmt(r.createdAt)} · ${esc(r.id)}</div><b>${esc(r.summary||r.goal)}</b>${(r.assumptions||[]).length?`<div class="small muted">기본값으로 정한 것: ${esc(r.assumptions.join(" / "))}</div>`:""}${(r.options||[]).length?`<div class="small muted">다른 선택지: ${esc(r.options.join(" / "))}</div>`:""}
   ${(r.tasks||[]).map(t=>{ const a=S.agents[t.agent]; const tm=a?.teams?.[t.stage]; return `<div class="task"><div><span class="sw" style="background:${esc(a?.theme?.color||"#888")}"></span>${esc(a?.name||t.agent)} · <span class="muted">${esc(tm?.name||"")}</span>${t.retries?` <span class="small muted">재시도 ${t.retries}/2</span>`:""}${t.status==="failed"&&t.note?`<div class="small err">${esc(t.note)}</div>`:""}</div><span class="pill ${t.status}">${STATUS[t.status]||t.status}</span></div>`; }).join("")}</div>`;
 }
 function apHtml(ap){
@@ -518,52 +572,68 @@ function watchChanges(id){
   if (changesFor === id) return; changesUnsub?.(); changesFor = id; changes = [];
   changesUnsub = S.db.collection(`agents/${id}/changes`).orderBy("at","desc").limit(30).onSnapshot(s => { changes = s.docs.map(d=>({id:d.id,...d.data()})); if (S.view==="agent") renderChanges(); }, ()=>{});
 }
-function renderChanges(){ const el=$("chg"); if (!el) return; const a=S.agents[S.agentSel]; const tm=a.teams[S.teamSel];
-  const mine = changes.filter(c=>c.team===tm.id);
-  el.innerHTML = mine.length ? mine.map(c=>`<details><summary>${fmt(c.at)} · v${esc(c.version)} · ${esc(c.level)} · ${esc(c.reason||"")}</summary><div class="diff">${lineDiff(c.before,c.after)}</div></details>`).join("") : `<p class="muted small">이 팀 지침은 아직 바뀐 적이 없어요.</p>`; }
+function curTarget(a){ return S.editKind === "rules" ? { kind:"rules" } : S.editKind === "order" ? { kind:"order" } : { kind:"team", team:a.teams[S.teamSel]?.id }; }
+function renderChanges(){ const el=$("chg"); if (!el) return; const a=S.agents[S.agentSel]; const tg=curTarget(a);
+  const key = tg.kind==="team" ? tg.team : `_${tg.kind}`;
+  const mine = changes.filter(c=>c.team===key);
+  el.innerHTML = mine.length ? mine.map(c=>`<details><summary>${fmt(c.at)} · v${esc(c.version)} · ${esc(c.level)} · ${esc(c.reason||"")}</summary><div class="diff">${lineDiff(c.before,c.after)}</div></details>`).join("") : `<p class="muted small">${esc(targetLabel(a,tg))}은(는) 아직 바뀐 적이 없어요.</p>`; }
 function renderAgent(v){
   const a = S.agents[S.agentSel]; watchChanges(a.id);
   if (S.teamSel >= a.teams.length) S.teamSel = 0;
-  const tm = a.teams[S.teamSel];
-  v.innerHTML = `<p><a href="#board">← 관제 화면</a></p>
-  <div class="ahead" style="--c:${esc(a.theme?.color)}"><div class="badge" style="background:${esc(a.theme?.color)};width:56px;height:56px;font-size:22px">${esc(a.no||ICONS[a.theme?.icon]||"✧")}</div>
-  <div><h2 style="margin:0">${esc(a.name)}</h2><div class="muted small">v${esc(a.version)} · ${a.status==="active"?"운영 중":"등록 승인 대기"} · 호출 키워드: ${esc((a.triggers||[]).join(", "))}</div><div>${esc(a.goal)}</div></div></div>
-  <h3>내부 팀 파이프라인</h3>
-  <div class="teams" style="--c:${esc(a.theme?.color)}">${a.teams.map((t,i)=>`<button class="tcard" data-t="${i}" aria-pressed="${i===S.teamSel}"><span>${i+1}단계</span><b>${esc(t.name)}</b><span>${esc(t.input||"")} → ${esc(t.output||"")}</span></button>`).join("")}</div>
-  <div class="editor"><div><h3>${esc(tm.name)} 시스템 프롬프트</h3>
-    <textarea id="pEdit" aria-label="팀 프롬프트"></textarea>
-    <div class="row"><label class="small">변경 수준 <select id="pLevel"><option value="경미">경미 (문구·예시·체크리스트) — 바로 반영</option><option value="중대">중대 (역할·순서·권한·금지사항) — 승인 후 반영</option></select></label></div>
+  S.editKind ||= "team";
+  const tg = curTarget(a), tm = a.teams[S.teamSel];
+  S.order = S.order && S.order.agent===a.id ? S.order : { agent:a.id, ids:a.teams.map(t=>t.id) };
+  const kinds = [["team","팀 프롬프트"],["rules","운영 규칙 · 출력 포맷"],["order","워크플로우 순서"]];
+  const editor = tg.kind === "order"
+    ? `<h3>워크플로우 순서</h3><p class="small muted" style="margin-top:0">순서 변경은 항상 ‘중대’라서 승인 후 반영돼요. 마지막 팀이 최종 검수를 맡아요.</p>
+       ${S.order.ids.map((id,i)=>`<div class="task"><div><b>${i+1}</b> · ${esc(a.teams.find(t=>t.id===id)?.name||id)}</div><div class="row" style="margin:0"><button class="ghost" data-up="${i}" ${i?"":"disabled"} aria-label="위로">↑</button><button class="ghost" data-down="${i}" ${i<S.order.ids.length-1?"":"disabled"} aria-label="아래로">↓</button></div></div>`).join("")}
+       <input id="pWhy" placeholder="왜 순서를 바꾸나요?" style="margin-top:10px" aria-label="변경 이유">
+       <div class="row"><button class="primary" id="oSave">승인 요청</button><button class="ghost" id="oReset">되돌리기</button></div>`
+    : `<h3>${tg.kind==="rules" ? `${esc(a.name)} 운영 규칙 (실행 규칙·완료 기준·출력 포맷)` : `${esc(tm.name)} 시스템 프롬프트`}</h3>
+    <textarea id="pEdit" aria-label="편집기"></textarea>
+    <div class="row"><label class="small">변경 수준 <select id="pLevel"><option value="경미">경미 (문구·예시·체크리스트·출력 포맷 세부) — 바로 반영</option><option value="중대">중대 (역할·순서·권한·승인 지점·금지사항) — 승인 후 반영</option></select></label></div>
     <input id="pWhy" placeholder="왜 바꾸나요? (예: 초반 3초 훅이 계속 반려됨)" style="margin-top:8px" aria-label="변경 이유">
     <div class="row"><button class="primary" id="pSave">저장</button><button class="ghost" id="pAi">AI 개선 제안</button><button class="ghost" id="pReset">되돌리기</button></div>
-    <p class="small muted">AGENTS.md의 승인 지점과 금지사항을 완화하는 변경은 할 수 없어요.</p></div>
+    <p class="small muted">AGENTS.md의 승인 지점과 금지사항을 완화하는 변경은 할 수 없어요.</p>`;
+  v.innerHTML = `<p><a href="#board">← 관제 화면</a></p>
+  <div class="ahead" style="--c:${esc(a.theme?.color)}"><div class="badge" style="background:${esc(a.theme?.color)};width:56px;height:56px;font-size:22px">${esc(a.no||ICONS[a.theme?.icon]||"✧")}</div>
+  <div><h2 style="margin:0">${esc(a.name)}</h2><div class="muted small">v${esc(a.version)} · ${a.status==="active"?"운영 중":"등록 승인 대기"} · 호출 키워드: ${esc((a.triggers||[]).join(", "))}</div>${a.routeRule?`<div class="small">호출 조건: ${esc(a.routeRule)}</div>`:""}<div>${esc(a.goal)}</div></div></div>
+  <h3>내부 팀 파이프라인</h3>
+  <div class="teams" style="--c:${esc(a.theme?.color)}">${a.teams.map((t,i)=>`<button class="tcard" data-t="${i}" aria-pressed="${tg.kind==="team" && i===S.teamSel}"><span>${i+1}단계</span><b>${esc(t.name)}</b><span>${esc(t.input||"")} → ${esc(t.output||"")}</span></button>`).join("")}</div>
+  <nav class="tabs" style="margin:0 0 14px" aria-label="편집 대상">${kinds.map(([k,l])=>`<a href="javascript:void 0" data-k="${k}" aria-current="${S.editKind===k?"page":"false"}">${l}</a>`).join("")}</nav>
+  <div class="editor"><div>${editor}</div>
     <div><h3>변경 이력 (메인 에이전트·대표 수정 비교)</h3><div id="chg"></div>
-    <details><summary>${esc(a.name)} 운영 규칙 전체</summary><div class="prose small">${esc(a.rules||"")}</div></details></div></div>`;
-  $("pEdit").value = tm.prompt || "";
-  v.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.teamSel = +b.dataset.t; render(); });
-  $("pReset").onclick = () => { $("pEdit").value = tm.prompt || ""; };
-  $("pSave").onclick = async () => {
-    const after = $("pEdit").value, level = $("pLevel").value, why = $("pWhy").value.trim();
-    if (after === tm.prompt) return toast("바뀐 내용이 없어요.");
-    if (!S.canWrite) return toast("수정 권한이 없어요.");
-    if (level === "중대") { await addApproval({ kind:"rule_change", agent:a.id, team:tm.id, point:"규칙·구조 중대 변경", what:`${a.name} · ${tm.name} 지침을 크게 바꿔요.\n이유: ${why||"(없음)"}`, ifApprove:"새 지침을 적용하고 버전을 올려요.", ifReject:"지금 지침을 그대로 둬요.", before: tm.prompt, after, reason: why }); toast("승인함에 올렸어요."); }
-    else await applyPromptChange(a.id, tm.id, after, "경미", why);
-  };
-  $("pAi").onclick = async () => {
-    if (!S.sample) return toast("AI를 쓸 수 없어요.");
-    const recent = S.decisions.filter(d=>d.target?.startsWith(a.id) && /REWORK|ESCALATE|REJECT/.test(d.type)).slice(0,6).map(d=>"- "+d.reason).join("\n") || "- (최근 반려 기록 없음: 명확성과 출력 형식을 다듬어라)";
-    $("pAi").disabled = true; $("pAi").textContent = "제안 작성 중…";
-    try {
-      const r = await S.sample(`너는 메인 에이전트다. 아래 팀 시스템 프롬프트를 최근 반려 사유를 반영해 개선하라. 구조(제목 순서)는 유지하고 승인 지점·금지사항은 절대 완화하지 마라. 개선된 프롬프트 전문만 마크다운으로 답하라.\n\n[최근 반려 사유]\n${recent}\n\n[현재 프롬프트]\n${tm.prompt}`, { modelTier:"default" });
-      $("pEdit").value = r.text.trim(); $("pWhy").value = "메인 에이전트 개선 제안 반영"; toast("제안을 편집기에 넣었어요. 확인 후 저장하세요.");
-    } catch(e) { toast("제안 실패: " + errText(e)); }
-    finally { $("pAi").disabled = false; $("pAi").textContent = "AI 개선 제안"; }
-  };
+    <details><summary>승인 필수 단계</summary><ul class="small">${(a.approvals||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details></div></div>`;
+  v.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.teamSel = +b.dataset.t; S.editKind = "team"; render(); });
+  v.querySelectorAll("[data-k]").forEach(b => b.onclick = e => { e.preventDefault(); S.editKind = b.dataset.k; render(); });
+  if (tg.kind === "order") {
+    const mv = (i,d) => { const ids = S.order.ids; [ids[i], ids[i+d]] = [ids[i+d], ids[i]]; render(); };
+    v.querySelectorAll("[data-up]").forEach(b => b.onclick = () => mv(+b.dataset.up, -1));
+    v.querySelectorAll("[data-down]").forEach(b => b.onclick = () => mv(+b.dataset.down, 1));
+    $("oReset").onclick = () => { S.order = null; render(); };
+    $("oSave").onclick = () => proposeOrSave(a, tg, a.teams.map(t=>t.id).join("\n"), S.order.ids.join("\n"), "중대", $("pWhy").value.trim());
+  } else {
+    const before = tg.kind === "rules" ? (a.rules||"") : (tm.prompt||"");
+    $("pEdit").value = before;
+    $("pReset").onclick = () => { $("pEdit").value = before; };
+    $("pSave").onclick = () => proposeOrSave(a, tg, before, $("pEdit").value, $("pLevel").value, $("pWhy").value.trim());
+    $("pAi").onclick = async () => {
+      if (!S.sample) return toast("AI를 쓸 수 없어요.");
+      const recent = S.decisions.filter(d=>d.target?.startsWith(a.id) && /REWORK|ESCALATE|REJECT|RETRY/.test(d.type)).slice(0,6).map(d=>"- "+d.reason).join("\n") || "- (최근 반려 기록 없음: 명확성과 출력 형식을 다듬어라)";
+      $("pAi").disabled = true; $("pAi").textContent = "제안 작성 중…";
+      try {
+        const r = await S.sample(`너는 메인 에이전트다. 아래 ${tg.kind==="rules"?"서브에이전트 운영 규칙":"팀 시스템 프롬프트"}를 최근 반려·오류 사유를 반영해 개선하라. 구조(제목 순서)는 유지하고 승인 지점·금지사항은 절대 완화하지 마라. 개선된 전문만 마크다운으로 답하라.\n\n[최근 반려·오류 사유]\n${recent}\n\n[현재 내용]\n${before}`, { modelTier:"default" });
+        $("pEdit").value = r.text.trim(); $("pWhy").value = "메인 에이전트 개선 제안 반영"; toast("제안을 편집기에 넣었어요. 확인 후 저장하세요.");
+      } catch(e) { toast("제안 실패: " + errText(e)); }
+      finally { $("pAi").disabled = false; $("pAi").textContent = "AI 개선 제안"; }
+    };
+  }
   renderChanges();
 }
 
 /* ---------- new agent wizard ---------- */
 const TEMPLATE_TEAMS = [["planning-research","기획 · 리서치팀","메인 지시, 목표","기획서"],["production","제작 · 실행팀","기획서","산출물 초안"],["qa-packaging","검수 · 패키징팀","산출물 초안","최종 패키지와 검수 리포트"],["ops-improvement","운영 · 개선팀","최종 패키지, 성과 데이터","운영 로그와 개선안"]];
-function newWiz(){ return { step:0, name:"", id:"", goal:"", color:SWATCH[1], icon:"sparkles", teams:TEMPLATE_TEAMS.map(([id,name,input,output])=>({id,name,input,output})), tools:"", auto:"초안 작성, 내부 재작업", approvals:[...REQUIRED_APPROVALS], extra:"", triggers:"" }; }
+function newWiz(){ return { step:0, name:"", id:"", goal:"", color:SWATCH[1], icon:"sparkles", teams:TEMPLATE_TEAMS.map(([id,name,input,output])=>({id,name,input,output})), tools:"", auto:"초안 작성, 내부 재작업", approvals:[...REQUIRED_APPROVALS], extra:"", triggers:"", routeRule:"" }; }
 function wizErrors(w){
   const e = [];
   if (!w.name.trim()) e.push("에이전트 이름을 적어 주세요.");
@@ -574,6 +644,7 @@ function wizErrors(w){
   w.teams.forEach((t,i) => { if (!ID_RE.test(t.id)) e.push(`${i+1}번 팀 ID 형식이 맞지 않아요.`); if (!t.name.trim()) e.push(`${i+1}번 팀 이름을 적어 주세요.`); });
   if (new Set(w.teams.map(t=>t.id)).size !== w.teams.length) e.push("팀 ID가 겹쳐요.");
   if (!splitList(w.triggers).length) e.push("호출 키워드를 1개 이상 적어 주세요.");
+  if (String(w.routeRule||"").trim().length < 5) e.push("호출 조건(라우팅 규칙)을 한 문장으로 적어 주세요.");
   return e;
 }
 const splitList = s => String(s).split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
@@ -591,14 +662,14 @@ function renderWizard(v){
   if (w.step === 2) body = `<label>외부 스크립트·웹훅·MCP 도구 <span class="hint">쉼표로 구분 (없으면 비워 두세요)</span><input id="wTools" value="${esc(w.tools)}"></label>
     <label>자동 실행 허용 범위<input id="wAuto" value="${esc(w.auto)}"></label>
     <div><b class="small">대표 승인 필수 단계</b>
-    ${REQUIRED_APPROVALS.map(x=>`<label class="chk"><input type="checkbox" checked disabled> ${esc(x)} <span class="hint">(필수)</span></label>`).join("")}
-    <label class="chk"><input type="checkbox" id="wPay" ${w.approvals.includes("가격·결제·유료 API 호출 직전")?"checked":""}> 가격·결제·유료 API 호출 직전</label></div>
+    ${REQUIRED_APPROVALS.map(x=>`<label class="chk"><input type="checkbox" checked disabled> ${esc(x)} <span class="hint">(필수)</span></label>`).join("")}</div>
     <label>추가 승인 단계 <span class="hint">쉼표로 구분</span><input id="wExtra" value="${esc(w.extra)}" placeholder="구독자에게 발송 직전"></label>`;
   if (w.step === 3) {
     const tr = splitList(w.triggers), overlap = [];
     activeAgents().forEach(a => (a.triggers||[]).forEach(k => { if (tr.includes(k)) overlap.push(`${k} (${a.name})`); }));
     const errs = wizErrors(w);
     body = `<label>메인 에이전트가 이 에이전트를 부를 키워드 <span class="hint">쉼표로 구분</span><input id="wTrig" value="${esc(w.triggers)}" placeholder="뉴스레터, 구독, 이메일 발송"></label>
+    <label>호출 조건 (라우팅 규칙) <span class="hint">메인 에이전트가 언제 이 에이전트를 부를지 한두 문장</span><textarea id="wRule" style="min-height:64px" placeholder="구독자 대상 이메일 콘텐츠를 만들거나 발송 준비가 필요할 때">${esc(w.routeRule)}</textarea></label>
     ${overlap.length?`<p class="small"><b style="color:var(--red)">겹치는 키워드</b> ${esc(overlap.join(", "))}: 두 에이전트가 같이 호출될 수 있어요.</p>`:""}
     <div class="item"><b>${esc(w.name||"(이름 없음)")}</b> · <span class="muted">${esc(w.id||"-")}</span><div class="small">${esc(w.goal)}</div><div class="small muted">${w.teams.map(t=>esc(t.name)).join(" → ")}</div></div>
     ${errs.length?`<div class="err small">${errs.map(esc).join("<br>")}</div>`:`<p class="small muted">만들면 ‘등록 승인 대기’ 상태로 생기고, 승인함에서 승인하면 바로 지시를 받을 수 있어요.</p>`}`;
@@ -610,8 +681,8 @@ function renderWizard(v){
     if (g("wName")) { w.name = g("wName").value; w.id = g("wId").value.trim(); w.goal = g("wGoal").value; }
     v.querySelectorAll("[data-tn]").forEach(i => w.teams[+i.dataset.tn].name = i.value);
     v.querySelectorAll("[data-ti]").forEach(i => w.teams[+i.dataset.ti].id = i.value.trim());
-    if (g("wTools")) { w.tools = g("wTools").value; w.auto = g("wAuto").value; w.extra = g("wExtra").value; w.approvals = [...REQUIRED_APPROVALS, ...(g("wPay").checked?["가격·결제·유료 API 호출 직전"]:[])]; }
-    if (g("wTrig")) w.triggers = g("wTrig").value;
+    if (g("wTools")) { w.tools = g("wTools").value; w.auto = g("wAuto").value; w.extra = g("wExtra").value; w.approvals = [...REQUIRED_APPROVALS]; }
+    if (g("wTrig")) { w.triggers = g("wTrig").value; w.routeRule = g("wRule").value; }
   };
   v.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { sync(); w.color = b.dataset.c; render(); });
   v.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { sync(); w.teams.splice(+b.dataset.del,1); render(); });
@@ -631,10 +702,10 @@ async function createAgent(w){
   const approvals = [...w.approvals, ...splitList(w.extra)];
   const rules = `# ${w.name} 운영 규칙\n\n> 상위 규칙: AGENTS.md → 메인 에이전트 규칙. 이 문서는 상위 규칙을 완화할 수 없습니다.\n\n## 1. 사명\n\n${w.goal}\n\n## 2. 내부 팀 파이프라인\n\n${teams.map((t,i)=>`${i+1}. ${t.name}`).join("\n")}\n\n## 3. 사용자 승인 필수 지점\n\n${approvals.map(x=>"- "+x).join("\n")}\n\n## 4. 자동 실행 허용 범위\n\n${w.auto}\n\n## 5. 도구\n\n${splitList(w.tools).map(x=>"- "+x).join("\n")||"- 없음"}\n`;
   const used = agentList().map(a=>parseInt(a.no,10)).filter(n=>n>0);
-  const doc = { id:w.id, no: pad((used.length?Math.max(...used):0)+1), name:w.name.trim(), role:"sub_agent", status:"draft", version:"0.1.0", goal:w.goal.trim(), theme:{ icon:w.icon, color:w.color }, triggers: splitList(w.triggers), approvals, done:["팀 지침의 출력 항목이 모두 있다"], forbid:[], tools: splitList(w.tools), auto: w.auto, teams, rules, createdAt:now(), updatedAt:now() };
+  const doc = { id:w.id, no: pad((used.length?Math.max(...used):0)+1), name:w.name.trim(), role:"sub_agent", status:"draft", version:"0.1.0", goal:w.goal.trim(), theme:{ icon:w.icon, color:w.color }, triggers: splitList(w.triggers), routeRule: w.routeRule.trim(), approvals, done:["팀 지침의 출력 항목이 모두 있다"], forbid:[], tools: splitList(w.tools), auto: w.auto, teams, rules, createdAt:now(), updatedAt:now() };
   try {
     await S.db.doc(`agents/${w.id}`).set(doc);
-    await addApproval({ kind:"agent_register", agent:w.id, team:"", point:"신규 에이전트 등록", what:`새 서브에이전트 ‘${doc.name}’를 정식 등록할까요?\n팀: ${teams.map(t=>t.name).join(" → ")}\n호출 키워드: ${doc.triggers.join(", ")}`, ifApprove:"레지스트리에 등록돼 바로 지시를 받을 수 있어요.", ifReject:"초안 상태로 남아요." });
+    await addApproval({ kind:"agent_register", agent:w.id, team:"", point:"신규 에이전트 등록", what:`새 서브에이전트 ‘${doc.name}’를 정식 등록할까요?\n팀: ${teams.map(t=>t.name).join(" → ")}\n호출 키워드: ${doc.triggers.join(", ")}\n호출 조건: ${doc.routeRule}`, ifApprove:"레지스트리에 등록돼 바로 지시를 받을 수 있어요.", ifReject:"초안 상태로 남아요." });
     await logDecision("DRAFT", w.id, "새 서브에이전트 초안 생성, 등록 승인 대기");
     S.wiz = null; toast("만들었어요. 승인함에서 등록을 승인해 주세요."); location.hash = "approvals";
   } catch(e) { toast("만들기 실패: " + errText(e)); }
@@ -656,12 +727,20 @@ function fsFiles(){
   const f = [];
   for (const a of Object.values(S.agents)) {
     const base = `agents/${safe(a.id)}`;
-    const { rules, teams, ...m } = a;
-    f.push([`${base}/manifest.json`, JSON.stringify({ ...m, teams:(teams||[]).map((t,i,arr)=>({ id:t.id, name:t.name, prompt:`teams/${t.id}/prompt.md`, input:t.input, output:t.output, next: arr[i+1]?.id || null })) }, null, 2)]);
+    const teams = a.teams || [];
+    const manifest = a.role === "orchestrator"
+      ? { id:a.id, name:a.name, role:"orchestrator", version:a.version, status:a.status, goal:a.goal, theme:a.theme, rules_file:"orchestrator_rules.md", retry_limit:2 }
+      : { id:a.id, name:a.name, role:"sub_agent", version:a.version, status:a.status, goal:a.goal, theme:{ icon:a.theme?.icon||"sparkles", color:a.theme?.color||"#3B3B3B" }, rules_file:"orchestrator_rules.md",
+          routing:{ triggers:a.triggers||[], rule:a.routeRule||"", called_by:"main-orchestrator" },
+          teams: teams.map((t,i,arr)=>({ id:t.id, name:t.name, prompt:`teams/${t.id}/prompt.md`, input:t.input||"", output:t.output||"", next: arr[i+1]?.id || null })),
+          permissions:{ file_paths:[`agents/${a.id}/`, `runs/*/${a.id}/`], tools:a.tools||[], auto:["read_own_files","write_run_outputs","internal_rework"], requires_approval:a.approvals||REQUIRED_APPROVALS },
+          retry_limit:2 };
+    f.push([`${base}/manifest.json`, JSON.stringify(manifest, null, 2)]);
+    const rules = a.rules;
     f.push([`${base}/orchestrator_rules.md`, rules || ""]);
     for (const t of teams||[]) f.push([`${base}/teams/${safe(t.id)}/prompt.md`, t.prompt || ""]);
   }
-  f.push(["agents/registry.json", JSON.stringify({ updated:new Date().toLocaleDateString("sv"), agents: agentList().filter(a=>a.status==="active").map(a=>({ id:a.id, no:a.no, name:a.name, role:"sub_agent", status:"active", path:`agents/${a.id}/`, triggers:a.triggers })) }, null, 2)]);
+  f.push(["agents/registry.json", JSON.stringify({ updated:new Date().toLocaleDateString("sv"), agents: [{ id:"main-orchestrator", name:"메인 에이전트 (총괄 오케스트레이터)", role:"orchestrator", status:"active", path:"agents/main-orchestrator/" }, ...agentList().filter(a=>a.status==="active").map(a=>({ id:a.id, no:a.no, name:a.name, role:"sub_agent", status:"active", path:`agents/${a.id}/`, triggers:a.triggers }))] }, null, 2)]);
   for (const r of S.runs) {
     f.push([`runs/${safe(r.id)}/status.json`, JSON.stringify(r, null, 2)]);
     f.push([`runs/${safe(r.id)}/decisions.log`, S.decisions.filter(d=>d.runId===r.id).sort((x,y)=>x.at-y.at).map(d=>`${new Date(d.at).toISOString()} | main-orchestrator | ${d.type} | ${d.target} | 사유: ${d.reason}`).join("\n") + "\n"]);
@@ -670,6 +749,7 @@ function fsFiles(){
   f.push(["README.md", `# Bells의 사업제작소 기록\n\n앱의 ‘폴더 자동 저장’이 쓰는 폴더예요. 마지막 저장: ${new Date().toLocaleString("ko-KR")}\n\n- agents/: 에이전트 규칙과 팀 프롬프트\n- runs/: 지시별 상태, 결정 기록, 팀 산출물\n`]);
   return f;
 }
+window.__bsExport = { fsFiles };
 const FSdone = new Map();
 async function fsRun(){
   if (!FS.on || !S.desktop?.fs || !S.loaded || FS.busy) return;

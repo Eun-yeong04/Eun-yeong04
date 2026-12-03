@@ -2,7 +2,7 @@
   "id": "online-marketing",
   "name": "온라인 마케팅 (인스타·스레드·X)",
   "role": "sub_agent",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "goal": "채널별 알고리즘과 문법에 맞춰 콘텐츠를 변형·발행 준비하고, 반응 지표로 다음 콘텐츠를 개선한다.",
   "theme": {
@@ -21,7 +21,8 @@
       "캠페인 홍보",
       "카드뉴스"
     ],
-    "called_by": "main-orchestrator"
+    "called_by": "main-orchestrator",
+    "rule": "인스타·스레드·X 게시물 기획·제작·발행 준비·성과 분석이 필요할 때"
   },
   "teams": [
     {
@@ -71,7 +72,8 @@
     "requires_approval": [
       "캠페인 목표·주간 캘린더 확정",
       "실제 게시·예약 발행",
-      "유료 광고(부스트) 집행"
+      "유료 광고(부스트) 집행",
+      "외부 유료 API(이미지 생성 등) 호출 직전"
     ]
   },
   "retry_limit": 2

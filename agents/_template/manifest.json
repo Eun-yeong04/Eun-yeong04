@@ -15,7 +15,8 @@
       "<호출 키워드 1>",
       "<호출 키워드 2>"
     ],
-    "called_by": "main-orchestrator"
+    "called_by": "main-orchestrator",
+    "rule": "<이 에이전트를 호출할 조건>"
   },
   "teams": [
     {

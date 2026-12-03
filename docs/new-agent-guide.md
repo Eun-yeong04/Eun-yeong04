@@ -15,15 +15,18 @@
 | | 외부 스크립트·웹훅·MCP 도구 | `mailer-webhook` | `permissions.tools` |
 | | 자동 실행 허용 범위 | 초안 작성, 내부 재작업 | `permissions.auto` |
 | | 사용자 승인 필수 단계 | 발송 직전, 유료 구독 가격 설정 | `permissions.requires_approval` |
-| ④ 라우팅 | 호출 트리거 | "뉴스레터", "구독", "이메일 발송" | `routing.triggers` |
+| ④ 라우팅 | 호출 트리거 키워드 | "뉴스레터", "구독", "이메일 발송" | `routing.triggers` |
+| | 호출 조건 설명 (라우팅 규칙) | 구독자 대상 이메일 콘텐츠를 만들거나 발송 준비가 필요할 때 | `routing.rule` |
+
+표준 스키마는 세 부분입니다: **manifest.json**(기본 정보·팀 목록·권한), **내부 팀 프롬프트**(`teams/<team_id>/prompt.md`), **라우팅 규칙**(`routing.triggers` + `routing.rule`).
 
 ## 2. 생성·등록 절차
 
 1. **검증** — 메인 에이전트가 입력을 [`agents/_schema/manifest.schema.json`](../agents/_schema/manifest.schema.json) 으로 검증합니다. 빠진 항목이 있으면 사용자에게 쉬운 말로 다시 묻습니다.
-2. **필수 안전장치 확인** — `requires_approval` 에 다음 항목이 들어 있는지 확인합니다. 없으면 자동으로 추가합니다. (규칙·구조의 중대한 변경은 AGENTS.md 4장에 따라 모든 에이전트에 공통으로 승인이 필요하므로 따로 적지 않아도 됩니다.)
+2. **필수 안전장치 확인** — `requires_approval` 에 다음 3가지가 모두 들어 있는지 확인합니다. 없으면 자동으로 추가하고 끌 수 없습니다. (규칙·워크플로우의 대폭 수정은 AGENTS.md 4장에 따라 모든 에이전트에 공통으로 승인이 필요하므로 따로 적지 않아도 됩니다.)
    - 기획·방향 확정
    - 외부 공개·발행 직전
-   - 가격·결제·유료 API 호출 직전(해당하는 경우)
+   - 가격·결제·유료 API 호출 직전
 3. **트리거 충돌 확인** — `agents/registry.json` 의 기존 트리거와 겹치는 키워드를 찾아 승인 요청서에 적습니다(예: "영상"은 쇼츠제작소와 겹침).
 4. **초안 생성** — [`agents/_template/`](../agents/_template/) 을 `agents/<id>/` 로 복사하고 `<...>` 자리표시자를 채웁니다. `status` 는 `draft`, `version` 은 `0.1.0`.
    - `manifest.json`

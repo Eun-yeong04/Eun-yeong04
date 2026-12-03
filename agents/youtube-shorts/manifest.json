@@ -2,7 +2,7 @@
   "id": "youtube-shorts",
   "name": "유튜브 쇼츠제작소",
   "role": "sub_agent",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "goal": "트렌드 발굴부터 숏폼 영상·자막·메타데이터 패키지 제작, 업로드 대기열 생성까지 완결한다.",
   "theme": {
@@ -18,7 +18,8 @@
       "영상",
       "릴스용 영상 원본"
     ],
-    "called_by": "main-orchestrator"
+    "called_by": "main-orchestrator",
+    "rule": "숏폼 영상(쇼츠·릴스용 원본) 기획·대본·제작·업로드 준비가 필요할 때"
   },
   "teams": [
     {
@@ -68,7 +69,7 @@
     "requires_approval": [
       "쇼츠 기획(주제·시리즈) 확정",
       "실제 업로드 및 예약 공개",
-      "유료 TTS·영상 생성 API 호출"
+      "유료 TTS·영상 생성 API 호출 직전"
     ]
   },
   "retry_limit": 2

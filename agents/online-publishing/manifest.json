@@ -2,7 +2,7 @@
   "id": "online-publishing",
   "name": "온라인 출판사",
   "role": "sub_agent",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "goal": "기획과 목차 설계부터 일관성 있는 원고 집필, 표지·내지 시각 기획, 출판 포맷 패키징까지 관장한다.",
   "theme": {
@@ -20,7 +20,8 @@
       "EPUB",
       "도서"
     ],
-    "called_by": "main-orchestrator"
+    "called_by": "main-orchestrator",
+    "rule": "전자책·스토리북 등 도서 기획·집필·디자인·출간 준비가 필요할 때"
   },
   "teams": [
     {
@@ -70,7 +71,8 @@
     "requires_approval": [
       "도서 기획(콘셉트·목차) 확정",
       "표지 최종안 확정",
-      "플랫폼 출간 등록·판매가 설정"
+      "플랫폼 출간 등록·판매가 설정",
+      "외부 유료 API(삽화 생성 등) 호출 직전"
     ]
   },
   "retry_limit": 2
