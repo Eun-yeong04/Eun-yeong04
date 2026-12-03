@@ -1,0 +1,81 @@
+{
+  "id": "online-shop",
+  "name": "온라인쇼핑몰 판매",
+  "role": "sub_agent",
+  "version": "1.1.0",
+  "status": "active",
+  "goal": "상품 발굴부터 상세페이지 기획, 가격/재고/주문·CS 자동화 시나리오까지 커머스 운영을 지원한다.",
+  "theme": {
+    "icon": "shopping-bag",
+    "color": "#2EB67D"
+  },
+  "rules_file": "orchestrator_rules.md",
+  "routing": {
+    "triggers": [
+      "상품",
+      "쇼핑몰",
+      "스토어",
+      "상세페이지",
+      "가격",
+      "재고",
+      "CS",
+      "리뷰"
+    ],
+    "called_by": "main-orchestrator",
+    "rule": "상품 발굴·상세페이지·가격·재고·주문/CS 운영이 필요할 때"
+  },
+  "teams": [
+    {
+      "id": "sourcing-planning",
+      "name": "소싱 & 상품기획팀",
+      "prompt": "teams/sourcing-planning/prompt.md",
+      "input": "시장/트렌드 데이터, 소싱 기준",
+      "output": "상품 기획서 및 가격/마진 시트",
+      "next": "detail-page-copy"
+    },
+    {
+      "id": "detail-page-copy",
+      "name": "상세페이지 & 카피팀",
+      "prompt": "teams/detail-page-copy/prompt.md",
+      "input": "상품 기획서",
+      "output": "상세페이지 카피 및 비주얼 기획안",
+      "next": "store-ops-inventory"
+    },
+    {
+      "id": "store-ops-inventory",
+      "name": "스토어 운영 & 재고팀",
+      "prompt": "teams/store-ops-inventory/prompt.md",
+      "input": "상품 정보, 재고/판매 현황",
+      "output": "스토어 등록 데이터 및 운영 규칙",
+      "next": "cs-review"
+    },
+    {
+      "id": "cs-review",
+      "name": "CS & 리뷰 대응팀",
+      "prompt": "teams/cs-review/prompt.md",
+      "input": "문의 유형, 정책 가이드",
+      "output": "응대 매뉴얼 및 분류/답변 초안",
+      "next": null
+    }
+  ],
+  "permissions": {
+    "file_paths": [
+      "agents/online-shop/",
+      "runs/*/online-shop/"
+    ],
+    "tools": [],
+    "auto": [
+      "read_own_files",
+      "write_run_outputs",
+      "internal_rework"
+    ],
+    "requires_approval": [
+      "신규 상품 기획·소싱 확정",
+      "판매 가격·할인율·쿠폰 확정",
+      "스토어 실제 등록·결제 연동",
+      "고객에게 발송되는 응대 템플릿 최초 적용",
+      "외부 유료 API(이미지 생성 등) 호출 직전"
+    ]
+  },
+  "retry_limit": 2
+}

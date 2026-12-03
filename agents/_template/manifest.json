@@ -1,0 +1,73 @@
+{
+  "id": "_template",
+  "name": "<에이전트명>",
+  "role": "sub_agent",
+  "version": "0.1.0",
+  "status": "draft",
+  "goal": "<핵심 수익·업무 목표 한 문장>",
+  "theme": {
+    "icon": "sparkles",
+    "color": "#888888"
+  },
+  "rules_file": "orchestrator_rules.md",
+  "routing": {
+    "triggers": [
+      "<호출 키워드 1>",
+      "<호출 키워드 2>"
+    ],
+    "called_by": "main-orchestrator",
+    "rule": "<이 에이전트를 호출할 조건>"
+  },
+  "teams": [
+    {
+      "id": "planning-research",
+      "name": "기획 · 리서치팀",
+      "prompt": "teams/planning-research/prompt.md",
+      "input": "메인 지시, 목표",
+      "output": "기획서",
+      "next": "production"
+    },
+    {
+      "id": "production",
+      "name": "제작 · 실행팀",
+      "prompt": "teams/production/prompt.md",
+      "input": "기획서",
+      "output": "산출물 초안",
+      "next": "qa-packaging"
+    },
+    {
+      "id": "qa-packaging",
+      "name": "검수 · 패키징팀",
+      "prompt": "teams/qa-packaging/prompt.md",
+      "input": "산출물 초안",
+      "output": "최종 패키지와 검수 리포트",
+      "next": "ops-improvement"
+    },
+    {
+      "id": "ops-improvement",
+      "name": "운영 · 개선팀",
+      "prompt": "teams/ops-improvement/prompt.md",
+      "input": "최종 패키지, 성과 데이터",
+      "output": "운영 로그와 개선안",
+      "next": null
+    }
+  ],
+  "permissions": {
+    "file_paths": [
+      "agents/_template/",
+      "runs/*/_template/"
+    ],
+    "tools": [],
+    "auto": [
+      "read_own_files",
+      "write_run_outputs",
+      "internal_rework"
+    ],
+    "requires_approval": [
+      "기획·방향 확정",
+      "외부 공개·발행 직전",
+      "가격·결제·유료 API 호출 직전"
+    ]
+  },
+  "retry_limit": 2
+}

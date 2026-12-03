@@ -1,0 +1,76 @@
+{
+  "id": "youtube-shorts",
+  "name": "유튜브 쇼츠제작소",
+  "role": "sub_agent",
+  "version": "1.1.0",
+  "status": "active",
+  "goal": "트렌드 발굴부터 숏폼 영상·자막·메타데이터 패키지 제작, 업로드 대기열 생성까지 완결한다.",
+  "theme": {
+    "icon": "video",
+    "color": "#FF4D4D"
+  },
+  "rules_file": "orchestrator_rules.md",
+  "routing": {
+    "triggers": [
+      "쇼츠",
+      "숏폼",
+      "유튜브",
+      "영상",
+      "릴스용 영상 원본"
+    ],
+    "called_by": "main-orchestrator",
+    "rule": "숏폼 영상(쇼츠·릴스용 원본) 기획·대본·제작·업로드 준비가 필요할 때"
+  },
+  "teams": [
+    {
+      "id": "trend-planning",
+      "name": "트렌드 & 기획팀",
+      "prompt": "teams/trend-planning/prompt.md",
+      "input": "메인 지시, 채널 타깃/주제",
+      "output": "쇼츠 기획서 및 타임라인 구성안",
+      "next": "script-copy"
+    },
+    {
+      "id": "script-copy",
+      "name": "대본 & 카피팀",
+      "prompt": "teams/script-copy/prompt.md",
+      "input": "쇼츠 기획서",
+      "output": "확정 대본 및 메타데이터 초안",
+      "next": "visual-audio"
+    },
+    {
+      "id": "visual-audio",
+      "name": "비주얼 & 오디오팀",
+      "prompt": "teams/visual-audio/prompt.md",
+      "input": "확정 대본",
+      "output": "씬 에셋 목록, 음성/자막 스크립트",
+      "next": "packaging-queue"
+    },
+    {
+      "id": "packaging-queue",
+      "name": "패키징 & 큐팀",
+      "prompt": "teams/packaging-queue/prompt.md",
+      "input": "생성된 미디어/메타데이터",
+      "output": "최종 쇼츠 패키지 및 업로드 대기 레코드",
+      "next": null
+    }
+  ],
+  "permissions": {
+    "file_paths": [
+      "agents/youtube-shorts/",
+      "runs/*/youtube-shorts/"
+    ],
+    "tools": [],
+    "auto": [
+      "read_own_files",
+      "write_run_outputs",
+      "internal_rework"
+    ],
+    "requires_approval": [
+      "쇼츠 기획(주제·시리즈) 확정",
+      "실제 업로드 및 예약 공개",
+      "유료 TTS·영상 생성 API 호출 직전"
+    ]
+  },
+  "retry_limit": 2
+}

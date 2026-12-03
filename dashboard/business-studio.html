@@ -1,0 +1,825 @@
+<title>Bells의 사업제작소</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: an operations control room for a one-person company
+   IDEA a railway timetable board: each business agent is a line, its 4 teams are stations, tasks are trains
+   PICTURE the line board, every agent drawn as a coloured route with live task tokens on its stations
+   COLOUR white / near-black ground, black ink, signal red for "needs you", each line keeps its own colour
+   TYPE Archivo wide 800 for numerals and titles + IBM Plex Sans KR for Korean text
+   LAYOUT laptop: title row with figures, command bar, full-width board, then approvals | decision log; phone: stacked in that order */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#0b0b0b,#f2f2f2);--muted:light-dark(#5c5c5c,#a3a3a3);
+--line:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f3f3f3,#181818);--red:light-dark(#e4002b,#ff4d63);--red-ink:#fff;
+--ok:light-dark(#0a7d4f,#4fd197);--card:light-dark(#ffffff,#141414);
+--f-num:"Archivo","IBM Plex Sans KR",system-ui,sans-serif;--f:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f);margin:0;overflow-x:clip}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+header.top{border-bottom:6px solid var(--ink);padding-block:22px 18px}
+.toprow{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:flex-end;justify-content:space-between}
+h1{font:800 clamp(30px,4.4vw,46px)/1.05 var(--f-num);font-stretch:112%;letter-spacing:-.02em;margin:0}
+h1 small{display:block;font:500 14px/1.4 var(--f);letter-spacing:0;color:var(--muted);margin-top:8px}
+.figs{display:flex;gap:26px;flex-wrap:wrap}
+.fig1{display:flex;flex-direction:column;align-items:flex-start}
+.fig1 b{font:800 40px/1 var(--f-num);font-stretch:112%;font-variant-numeric:tabular-nums}
+.fig1 span{font-size:13px;color:var(--muted)}
+.fig1.hot b{color:var(--red)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}
+nav.tabs a{font:700 14px var(--f);color:var(--ink);text-decoration:none;padding:9px 14px;border:2px solid var(--ink);border-radius:2px}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 5px;background:var(--red);color:var(--red-ink);border-radius:2px;text-align:center;font-family:var(--f-num)}
+.cmd{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.cmd input{flex:1 1 320px}
+input,textarea,select{font:16px/1.45 var(--f);color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:2px;padding:10px 12px;width:100%}
+textarea{min-height:120px;resize:vertical}
+button{font:700 14px var(--f);cursor:pointer;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:10px 16px;border-radius:2px;min-height:44px}
+button.primary{background:var(--ink);color:var(--bg)}
+button.alert{background:var(--red);border-color:var(--red);color:var(--red-ink)}
+button.ghost{border-color:var(--line)}
+button:hover{outline:2px solid var(--red);outline-offset:1px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed;outline:none}
+main{padding-block:26px 60px}
+h2{font:800 22px/1.15 var(--f-num);font-stretch:108%;letter-spacing:-.01em;margin:0 0 12px}
+h3{font:700 16px/1.3 var(--f);margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.banner{border:2px solid var(--red);color:var(--ink);padding:10px 14px;margin-top:14px}
+.banner b{color:var(--red)}
+/* board */
+.board{border-top:2px solid var(--ink)}
+.lrow{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.lrow:hover{background:var(--soft)}
+.lname{display:flex;gap:12px;align-items:center}
+.badge{flex:none;width:44px;height:44px;display:grid;place-items:center;font:800 18px var(--f-num);font-stretch:112%;color:#fff;border-radius:2px}
+.lname b{display:block;font-size:15px;line-height:1.25}
+.lname span{font-size:13px;color:var(--muted)}
+.route{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding-top:4px}
+.route::before{content:"";position:absolute;left:calc(50%/var(--n));right:calc(50%/var(--n));top:15px;height:6px;background:var(--c);border-radius:3px}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--bg);border:5px solid var(--c);display:grid;place-items:center;font:800 12px var(--f-num);z-index:1}
+.st.busy .dot{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.st.wait .dot{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1.6s ease-in-out infinite}
+.st small{font-size:13px;line-height:1.3;color:var(--muted);max-width:11em}
+.st.busy small,.st.wait small{color:var(--ink);font-weight:700}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.st.wait .dot{animation:none}}
+.lcount{display:flex;gap:14px;font:800 15px var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lcount i{font:400 12px var(--f);color:var(--muted);font-style:normal;display:block}
+.status-draft{font:700 12px var(--f);border:2px dashed var(--muted);padding:2px 6px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;margin-top:34px}
+.item{border:2px solid var(--ink);padding:14px;margin-bottom:10px;background:var(--card)}
+.item.red{border-color:var(--red)}
+.item .meta{font-size:13px;color:var(--muted);margin-bottom:6px}
+.item .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.log{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.log li{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log time{font:600 13px var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.tag{font:800 11px var(--f-num);letter-spacing:.02em;padding:2px 6px;border:1.5px solid var(--ink);white-space:nowrap;align-self:start}
+.tag.r{border-color:var(--red);color:var(--red)}
+.runs .run{border-top:2px solid var(--ink);padding:12px 0}
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.task .sw{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.pill{font:700 12px var(--f);padding:3px 8px;border-radius:2px;white-space:nowrap;background:var(--soft)}
+.pill.running,.pill.queued{background:var(--ink);color:var(--bg)}
+.pill.waiting_approval{background:var(--red);color:#fff}
+.pill.completed{background:transparent;color:var(--ok);border:1.5px solid var(--ok)}
+.pill.failed{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+/* agent detail */
+.ahead{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:18px}
+.tcard{text-align:left;border:2px solid var(--line);padding:12px;background:var(--card);min-height:0;font-weight:400}
+.tcard[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -6px 0 var(--c)}
+.tcard b{display:block;font-size:15px}
+.tcard span{font-size:13px;color:var(--muted)}
+.editor{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
+.editor textarea{min-height:420px;font:14px/1.6 ui-monospace,Consolas,monospace}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row select{width:auto}
+.diff{font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;border:1px solid var(--line);padding:8px;margin-top:6px}
+.diff .a{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.diff .d{background:color-mix(in srgb,var(--red) 16%,transparent);text-decoration:line-through}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:700}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+/* wizard */
+.steps{display:flex;gap:0;margin-bottom:20px;border:2px solid var(--ink)}
+.steps span{flex:1;padding:10px;font-weight:700;font-size:14px;border-right:2px solid var(--ink);text-align:center}
+.steps span:last-child{border-right:0}
+.steps span.on{background:var(--ink);color:var(--bg)}
+.form{display:grid;gap:14px;max-width:760px}
+.form label{display:grid;gap:6px;font-weight:700;font-size:14px}
+.form .hint{font-weight:400;color:var(--muted);font-size:13px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.chk{display:flex!important;grid-template-columns:none;gap:10px;align-items:center;font-weight:400!important}
+.chk input{width:22px;height:22px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:40px;height:40px;padding:0;min-height:0;border-color:transparent}
+.swatches button[aria-pressed=true]{border-color:var(--ink);outline:2px solid var(--bg);outline-offset:-5px}
+.err{color:var(--red);font-weight:700}
+/* outputs */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px}
+.olist button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);font-weight:400;padding:10px 4px}
+.olist button[aria-pressed=true]{background:var(--soft);box-shadow:inset 4px 0 0 var(--ink)}
+.preview{border:2px solid var(--ink);padding:16px;min-height:300px;background:var(--card)}
+footer{border-top:6px solid var(--ink);padding-block:18px 40px}
+.sync{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;max-width:760px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;font-weight:700;z-index:9;max-width:90vw}
+@media(max-width:900px){.cols,.editor,.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+.lrow{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.route{grid-column:1/-1;grid-row:2}
+.st small{font-size:12px}
+.figs{gap:18px}.fig1 b{font-size:30px}
+.trow{grid-template-columns:minmax(0,1fr)}
+.sync{grid-template-columns:minmax(0,1fr)}
+.st small{word-break:keep-all;padding-inline:2px}
+.steps span{font-size:12px;padding:8px 4px}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="toprow">
+    <h1>Bells의 사업제작소<small id="sub">메인 에이전트가 4개 사업팀을 지휘하는 관제실</small></h1>
+    <div class="figs" aria-label="요약 지표">
+      <div class="fig1"><b id="fRun">0</b><span>진행 중 작업</span></div>
+      <div class="fig1 hot"><b id="fWait">0</b><span>승인 대기</span></div>
+      <div class="fig1"><b id="fOut">0</b><span>완료 산출물</span></div>
+    </div>
+  </div>
+  <form class="cmd" id="cmdForm">
+    <input id="cmdIn" autocomplete="off" placeholder="메인 에이전트에게 목표 지시 (예: 이번 주 신상품과 연계한 쇼츠·SNS·스토리북 캠페인 실행)" aria-label="빠른 명령">
+    <button class="primary" id="cmdBtn" type="submit">지시하기</button>
+    <button class="ghost" id="stopBtn" type="button" hidden>■ 멈추기</button>
+  </form>
+  <nav class="tabs" aria-label="화면">
+    <a href="#board" data-v="board">관제 화면</a>
+    <a href="#approvals" data-v="approvals">승인함<span class="n" id="nWait" hidden></span></a>
+    <a href="#outputs" data-v="outputs">산출물 보관함</a>
+    <a href="#new" data-v="new">＋ 새 서브에이전트</a>
+  </nav>
+  <div id="banner" class="banner" hidden></div>
+</div></header>
+
+<main class="wrap" id="view"></main>
+
+<footer><div class="wrap">
+  <h2>폴더 자동 저장</h2>
+  <p class="muted small" id="fsInfo">데스크톱 앱으로 설치하면 에이전트 규칙과 실행 기록을 컴퓨터 폴더에 자동으로 저장해요.</p>
+  <div class="sync">
+    <label class="form" style="max-width:none"><span class="small" style="font-weight:700">저장 폴더</span><input id="fsRoot" value="D:/클로드/사업제작소/기록"></label>
+    <div class="row" style="margin:0"><button id="fsToggle" type="button">켜기</button><button id="fsNow" class="ghost" type="button">지금 모두 저장</button><button id="installBtn" class="primary" type="button" hidden>앱으로 설치</button><button id="dlAll" class="ghost" type="button">전체 기록 받기</button></div>
+  </div>
+</div></footer>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now = () => Date.now();
+const pad = n => String(n).padStart(2,"0");
+const fmt = t => { if (!t) return ""; const d = new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const STATUS = {queued:"대기열", running:"실행 중", waiting_approval:"승인 대기", completed:"완료", failed:"실패"};
+const ICONS = {video:"▶", "shopping-bag":"￦", megaphone:"✦", book:"❡", sparkles:"✧", mail:"✉", command:"◆"};
+const SWATCH = ["#E4002B","#0057B8","#00875A","#F2A900","#7A3FD1","#E1306C","#008C95","#3B3B3B"];
+const ID_RE = /^[a-z][a-z0-9-]{1,40}$/;
+const S = { db:null, sample:null, downloads:null, desktop:null, user:null, canWrite:true,
+  agents:{}, runs:[], approvals:[], decisions:[], outputs:[], common:"", loaded:false,
+  view:"board", agentSel:null, teamSel:0, outSel:null, ctl:null, busy:false, wiz:null };
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,3200); }
+function banner(html){ const b=$("banner"); b.innerHTML=html; b.hidden=!html; }
+const errText = e => (e && (e.message || e.code)) || String(e);
+const agentList = () => Object.values(S.agents).filter(a=>a.role!=="orchestrator").sort((a,b)=>String(a.no||"99").localeCompare(String(b.no||"99"))||a.name.localeCompare(b.name));
+const activeAgents = () => agentList().filter(a=>a.status==="active");
+
+/* ---------- data writes ---------- */
+async function logDecision(type, target, reason, runId){
+  if (!S.db) return;
+  try { await S.db.collection("decisions").add({ at:now(), type, target, reason, runId: runId||null }); } catch(e) {}
+}
+/* 지시(run)는 여러 사업팀 작업(task)을 가진다. 사업팀 작업은 서로 격리돼 병렬로 진행되고,
+   같은 run 문서에 쓰는 일은 한 줄로 세워(직렬화) 서로 덮어쓰지 않게 한다. */
+const RUNS = new Map();               // runId -> 이 화면이 아는 최신 run
+const runOf = id => RUNS.get(id) || S.runs.find(r=>r.id===id);
+let writeQ = Promise.resolve();
+function patchTask(runId, taskId, patch){
+  const job = writeQ.then(async () => {
+    const cur = runOf(runId); if (!cur) throw new Error("실행 기록을 찾을 수 없어요");
+    const run = structuredClone(cur);
+    const t = run.tasks.find(x=>x.id===taskId); if (!t) throw new Error("작업을 찾을 수 없어요");
+    Object.assign(t, typeof patch === "function" ? patch(t) : patch);
+    run.updatedAt = now(); RUNS.set(runId, run);
+    const { id, ...data } = run; await S.db.doc(`runs/${id}`).set(data);
+    return t;
+  });
+  writeQ = job.catch(() => {});
+  return job;
+}
+async function saveRun(run){ run.updatedAt = now(); RUNS.set(run.id, structuredClone(run)); const {id, ...data} = run; await S.db.doc(`runs/${id}`).set(data); }
+async function addApproval(a){ await S.db.collection("approvals").add({ status:"waiting", at:now(), ...a }); }
+const PAID_API_APPROVAL = "가격·결제·유료 API 호출 직전";
+const REQUIRED_APPROVALS = ["기획·방향 확정","외부 공개·발행 직전",PAID_API_APPROVAL];
+
+/* ---------- main agent: plan a goal ---------- */
+function keywordRoute(goal){
+  const g = goal.toLowerCase();
+  return activeAgents().filter(a => (a.triggers||[]).some(k => g.includes(String(k).toLowerCase())))
+    .map(a => ({ agent:a.id, title:`${a.name}: ${goal}`, priority:"P1" }));
+}
+async function planGoal(goal){
+  let tasks = [], summary = goal, assumptions = [], options = [];
+  if (S.sample) {
+    const reg = activeAgents().map(a => `- ${a.id} | ${a.name} | 목표: ${a.goal} | 호출 조건: ${a.routeRule||"-"} | 키워드: ${(a.triggers||[]).join(", ")}`).join("\n");
+    const prompt = `너는 "온라인 사업제작소"의 메인 에이전트(총괄 오케스트레이터)다. 사용자의 목표를 서브에이전트 태스크로 나눈다.
+규칙: 등록된 에이전트만 쓴다. 각 에이전트의 호출 조건(라우팅 규칙)에 맞는 에이전트만 넣는다. 한 에이전트에 태스크는 최대 1개. 우선순위는 P0(긴급)/P1(이번 주)/P2(여유).
+목표가 모호하면 묻지 말고 합리적인 기본값으로 정해 assumptions에 적고, 다르게 할 수 있는 선택지 2~3개를 options에 적는다.
+등록된 서브에이전트:
+${reg}
+
+사용자 목표: ${goal}
+
+JSON 하나만 답하라: {"summary":"목표를 한 문장으로","assumptions":["정한 기본값"],"options":["다른 선택지"],"tasks":[{"agent":"에이전트 id","title":"이 에이전트가 할 일 한 문장","priority":"P1"}]}`;
+    try {
+      const r = await S.sample.json(prompt, { modelTier:"quick", signal:S.ctl?.signal });
+      summary = String(r?.summary || goal);
+      assumptions = (Array.isArray(r?.assumptions)?r.assumptions:[]).map(String).slice(0,4);
+      options = (Array.isArray(r?.options)?r.options:[]).map(String).slice(0,3);
+      tasks = (Array.isArray(r?.tasks)?r.tasks:[]).filter(t => S.agents[t.agent]?.status==="active");
+    } catch(e) { if (e?.code === "cancelled") throw e; }
+  }
+  if (!tasks.length) tasks = keywordRoute(goal);
+  const seen = new Set(); tasks = tasks.filter(t => !seen.has(t.agent) && seen.add(t.agent));
+  return { summary, tasks, assumptions, options };
+}
+
+async function giveCommand(goal){
+  if (!S.db || !S.canWrite) return toast("저장 권한이 없어 지시할 수 없어요.");
+  setBusy(true);
+  try {
+    const { summary, tasks, assumptions, options } = await planGoal(goal);
+    if (!tasks.length) { toast("이 목표를 맡을 에이전트가 없어요. 새 서브에이전트를 만들어 보세요."); return; }
+    const d = new Date(), id = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    const run = { id, goal, summary, assumptions, options, createdAt:now(), tasks: tasks.map((t,i) => ({ id:`t${i+1}`, agent:t.agent, title:t.title, priority:t.priority||"P1", stage:0, status:"queued", retries:0, errors:0, note:"" })) };
+    await saveRun(run);
+    if (!S.runs.some(r=>r.id===id)) S.runs = [run, ...S.runs];
+    await logDecision("ASSIGN", tasks.map(t=>t.agent).join(", "), `목표 "${summary}" 배분${tasks.length>1?" (사업팀별 병렬 실행)":""}`, id);
+    $("cmdIn").value = "";
+    toast(`${tasks.length}개 사업팀에 배분했어요. 기획 단계를 시작해요.`);
+    await drive(id);
+  } catch(e) { if (e?.code !== "cancelled") toast("지시 실패: " + errText(e)); }
+  finally { setBusy(false); }
+}
+
+/* ---------- task engine ---------- */
+const handoff = text => { const i = text.lastIndexOf("## 인계 요약"); return (i>=0 ? text.slice(i) : text.slice(-1500)).slice(0,1800); };
+const clip = (s,n) => { s = String(s||""); return s.length>n ? s.slice(0,n)+"\n…(생략)" : s; };
+const progress = {};
+function sayProgress(){ const v = Object.values(progress); say(v.length ? v.join(" · ") : ""); }
+
+async function runTeam(run, t){
+  const a = S.agents[t.agent], team = a.teams[t.stage];
+  const prev = S.outputs.filter(o => o.runId===run.id && o.taskId===t.id).sort((x,y)=>y.at-x.at)[0];
+  const prompt = `너는 "온라인 사업제작소"의 ${a.name} 에이전트 안의 "${team.name}"이다.
+
+[공통 규칙(AGENTS.md) 요약]
+${clip(S.common, 5000)}
+
+[${a.name} 운영 규칙]
+${clip(a.rules, 4000)}
+
+[${team.name} 지침]
+${clip(team.prompt, 3500)}
+
+[이번 작업]
+목표: ${run.summary || run.goal}
+이 사업팀이 맡은 일: ${t.title}
+${(run.assumptions||[]).length ? "메인 에이전트가 정한 기본값: " + run.assumptions.join(" / ") : ""}
+
+[앞 단계 인계]
+${prev ? handoff(prev.text) : "없음 (첫 단계)"}
+${t.note ? `\n[수정 지시 — 반드시 반영]\n${t.note}\n` : ""}
+지시: 팀 지침의 출력 항목을 빠짐없이 한국어 마크다운으로 작성하라. 파일이 여러 개면 "### 파일명" 제목으로 나눠라. 실제 업로드·발행·결제·가격 확정·외부 유료 API 호출은 하지 말고 필요한 곳에 "(승인 필요)"라고 표시하라. 확인되지 않은 수치는 "추정"이라고 적어라. 모호한 부분은 합리적인 기본값으로 채우고 "(기본값)"이라고 표시하라. 마지막에 "## 인계 요약" 제목 아래 10줄 이내로 다음 팀이 알아야 할 핵심을 적어라.`;
+  const key = `${run.id}/${t.id}`;
+  try {
+    const r = await S.sample(prompt, { modelTier:"default", signal:S.ctl?.signal, onText:({text}) => { progress[key] = `${a.name} ${team.name} ${(text.length/1000).toFixed(1)}k`; sayProgress(); } });
+    if (!String(r.text||"").trim()) throw new Error("AI가 빈 답을 보냈어요");
+    const doc = { runId:run.id, taskId:t.id, agent:a.id, team:team.id, teamName:team.name, agentName:a.name, title:`${team.name} 산출물`, text:r.text, at:now(), retry:t.retries };
+    const ref = await S.db.collection("outputs").add(doc);
+    if (!S.outputs.some(o=>o.id===ref.id)) S.outputs = [{ id:ref.id, ...doc }, ...S.outputs];
+    return { id:ref.id, text:r.text };
+  } finally { delete progress[key]; sayProgress(); }
+}
+
+async function qaCheck(run, t){
+  const a = S.agents[t.agent];
+  const outs = S.outputs.filter(o=>o.runId===run.id && o.taskId===t.id).sort((x,y)=>x.at-y.at);
+  const latest = {}; outs.forEach(o => latest[o.team] = o);
+  const body = a.teams.map(tm => latest[tm.id] ? `## ${tm.name}\n${clip(latest[tm.id].text, 3500)}` : "").join("\n\n");
+  const prompt = `너는 ${a.name} 에이전트의 최종 검수자다. 아래 완료 기준과 공통 품질 기준(형식 준수, 사실성, 권리 확인, 브랜드 일관성, 완결성)으로 산출물을 검수하라.
+완료 기준:
+${(a.done||[]).map(x=>"- "+x).join("\n") || "- 팀 지침의 출력 항목이 모두 있다"}
+금지사항:
+${(a.forbid||[]).map(x=>"- "+x).join("\n")}
+팀 목록(id): ${a.teams.map(x=>`${x.id}=${x.name}`).join(", ")}
+
+산출물:
+${body}
+
+JSON 하나만 답하라: {"pass":true|false,"issues":["고칠 점 (최대 4개, 구체적으로)"],"fix_team":"가장 먼저 고칠 팀 id"}`;
+  const r = await S.sample.json(prompt, { modelTier:"default", signal:S.ctl?.signal });
+  return { pass: !!r?.pass, issues: Array.isArray(r?.issues)?r.issues.map(String).slice(0,4):[], fix: String(r?.fix_team||"") };
+}
+
+// 한 단계 실행. 다음에도 이어서 돌릴 게 있으면 true.
+async function step(runId, taskId){
+  const run = runOf(runId); const t0 = run?.tasks.find(x=>x.id===taskId);
+  if (!t0 || t0.status!=="queued") return false;
+  const a = S.agents[t0.agent];
+  if (!a || a.status!=="active") {
+    await patchTask(runId, taskId, { status:"waiting_approval", note:"에이전트를 찾을 수 없거나 비활성 상태예요." });
+    await addApproval({ kind:"task", escalate:true, runId, taskId, agent:t0.agent, team:"", point:"사용자 개입 필요", what:`${t0.agent} 에이전트가 없거나 꺼져 있어 진행할 수 없어요.`, ifApprove:"이 작업을 완료로 정리해요.", ifReject:"에이전트를 다시 켠 뒤 수정 지시대로 다시 시도해요." });
+    return false;
+  }
+  if (!S.sample) { toast("AI 실행 권한이 없어 진행할 수 없어요."); return false; }
+  let t = await patchTask(runId, taskId, x => ({ status:"running", stage: Math.min(x.stage, a.teams.length-1) }));
+  const team = a.teams[t.stage];
+  try {
+    await runTeam(runOf(runId), t);
+    if (t.stage === 0) {
+      await patchTask(runId, taskId, { status:"waiting_approval", note:"", errors:0 });
+      await addApproval({ kind:"task", runId, taskId, agent:a.id, team:team.id, point:"기획·방향 확정", what:`${a.name}의 기획안을 확정할까요? (${t.title})`, ifApprove:"다음 팀으로 넘어가 제작을 시작해요.", ifReject:"적어 주신 수정 지시로 기획을 다시 써요." });
+      return false;
+    }
+    if (t.stage < a.teams.length - 1) { await patchTask(runId, taskId, { stage:t.stage+1, status:"queued", note:"", errors:0 }); return true; }
+    progress[`${runId}/${taskId}`] = `${a.name} 최종 검수`; sayProgress();
+    const qa = await qaCheck(runOf(runId), t).finally(() => { delete progress[`${runId}/${taskId}`]; sayProgress(); });
+    if (qa.pass) {
+      await patchTask(runId, taskId, { status:"waiting_approval", note:"", errors:0 });
+      await addApproval({ kind:"task", runId, taskId, agent:a.id, team:team.id, point:"외부 공개·발행 직전", what:`${a.name}의 최종 패키지가 검수를 통과했어요. 공개·발행 준비 완료로 확정할까요?\n가격 확정·결제·외부 유료 API 호출이 필요한 항목은 산출물에 "(승인 필요)"로 표시돼 있어요.`, ifApprove:"완료로 표시해요. 실제 업로드·등록·결제는 대표님이 직접 하거나 다음 단계에서 연결해요.", ifReject:"수정 지시를 반영해 마지막 팀이 다시 작업해요." });
+      await logDecision("QA_PASS", a.id, "최종 검수 통과", runId);
+      return false;
+    }
+    if (t.retries < 2) {
+      const fi = a.teams.findIndex(x=>x.id===qa.fix);
+      const stage = fi > 0 ? fi : a.teams.length-1;
+      await patchTask(runId, taskId, x => ({ retries:x.retries+1, stage, note:qa.issues.join("\n"), status:"queued" }));
+      await logDecision("REWORK", `${a.id}/${a.teams[stage].id}`, `검수 반려 ${t.retries+1}회차: ${qa.issues[0]||"기준 미달"}`, runId);
+      return true;
+    }
+    await patchTask(runId, taskId, { status:"waiting_approval" });
+    await addApproval({ kind:"task", escalate:true, runId, taskId, agent:a.id, team:team.id, point:"재시도 2회 초과", what:`${a.name} 산출물이 검수를 2번 다시 해도 통과하지 못했어요.\n남은 문제: ${qa.issues.join(" / ")}`, ifApprove:"남은 문제를 감수하고 완료로 표시해요.", ifReject:"수정 지시를 적어 주시면 그대로 한 번 더 작업해요." });
+    await logDecision("ESCALATE", a.id, "검수 재시도 상한 초과, 대표 판단 요청", runId);
+    return false;
+  } catch(e) {
+    if (e?.code === "cancelled") { await patchTask(runId, taskId, { status:"queued" }).catch(()=>{}); throw e; }
+    // 오류도 같은 단계를 최대 2회 자동 재시도, 그 뒤엔 대표 개입 대기 (다른 사업팀은 계속 진행)
+    const msg = errText(e);
+    const cur = runOf(runId)?.tasks.find(x=>x.id===taskId), n = (cur?.errors||0) + 1;
+    if (n <= 2 && e?.code !== "not_granted") {
+      await patchTask(runId, taskId, { status:"queued", errors:n }).catch(()=>{});
+      await logDecision("RETRY", `${a.id}/${team.id}`, `오류 재시도 ${n}/2: ${msg}`, runId);
+      await new Promise(r => setTimeout(r, 1500 * n));
+      return true;
+    }
+    await patchTask(runId, taskId, { status:"waiting_approval", errors:0, note:"오류: " + msg }).catch(()=>{});
+    await addApproval({ kind:"task", escalate:true, runId, taskId, agent:a.id, team:team.id, point:"사용자 개입 필요", what:`${a.name} · ${team.name}에서 오류가 3번 났어요. 다른 사업팀은 계속 진행 중이에요.\n오류: ${msg}`, ifApprove:"이 작업을 지금 상태로 완료 처리해요.", ifReject:"수정 지시를 반영해 같은 단계부터 다시 시도해요." }).catch(()=>{});
+    await logDecision("ESCALATE", a.id, "오류 재시도 상한 초과: " + msg, runId);
+    return false;
+  }
+}
+
+// 사업팀 작업 하나를 승인 지점이나 끝까지 이어서 진행
+async function chain(runId, taskId){ let guard = 0; while (guard++ < 20 && await step(runId, taskId)); }
+// 사업팀은 서로 격리: 병렬로 돌리고, 하나가 실패해도 나머지는 끝까지 진행
+async function drive(runId){
+  const run = runOf(runId); if (!run) return;
+  const queued = run.tasks.filter(t=>t.status==="queued").map(t=>t.id);
+  const res = await Promise.allSettled(queued.map(id => chain(runId, id)));
+  const cancelled = res.find(r => r.status==="rejected" && r.reason?.code==="cancelled");
+  say("");
+  if (cancelled) throw cancelled.reason;
+}
+async function driveAll(){ setBusy(true); try { const ids = S.runs.filter(r=>r.tasks.some(t=>t.status==="queued")).map(r=>r.id); const res = await Promise.allSettled(ids.map(drive)); const bad = res.find(r=>r.status==="rejected" && r.reason?.code!=="cancelled"); if (bad) toast(errText(bad.reason)); } finally { setBusy(false); } }
+
+function setBusy(b){ S.busy=b; if (b) S.ctl = new AbortController(); $("cmdBtn").disabled=b; $("stopBtn").hidden=!b; if(!b){ say(""); } soft(); }
+function say(msg){ $("sub").textContent = msg || "메인 에이전트가 4개 사업팀을 지휘하는 관제실"; }
+$("stopBtn").onclick = () => { S.ctl?.abort(); toast("멈췄어요. 진행 중이던 작업은 대기열로 돌아가요."); };
+$("cmdForm").onsubmit = e => { e.preventDefault(); const g=$("cmdIn").value.trim(); if (g && !S.busy) giveCommand(g); };
+
+/* ---------- approvals ---------- */
+async function decide(ap, ok, note){
+  try {
+    await S.db.doc(`approvals/${ap.id}`).update({ status: ok?"approved":"rejected", decidedAt:now(), note: note||"" });
+    if (ap.kind === "task") {
+      if (runOf(ap.runId)?.tasks.some(x=>x.id===ap.taskId)) {
+        let patch;
+        if (ok) patch = ap.point === "기획·방향 확정" ? { stage:1, status:"queued", note:"" } : { status:"completed", note:"" };
+        else if (ap.stop) patch = { status:"failed", note:"대표 중단: " + (note||"") };
+        else patch = x => ({ status:"queued", note: note || "대표 반려: 더 구체적이고 완성도 있게 다시 작성", errors:0, retries: ap.escalate ? 0 : x.retries });
+        await patchTask(ap.runId, ap.taskId, patch);
+      }
+      await logDecision(ok?"APPROVED":(ap.stop?"STOPPED":"REWORK"), `${ap.agent}/${ap.team}`, note || ap.point, ap.runId);
+      if (runOf(ap.runId)?.tasks.some(x=>x.status==="queued") && !S.busy) { setBusy(true); try { await drive(ap.runId); } catch(e){} finally { setBusy(false); } }
+    } else if (ap.kind === "agent_register") {
+      if (ok) { await S.db.doc(`agents/${ap.agent}`).update({ status:"active", version:"1.0.0", updatedAt:now() }); await logDecision("REGISTER", ap.agent, "대표 승인으로 정식 등록"); }
+      else await logDecision("REJECTED", ap.agent, "신규 등록 반려: " + (note||""));
+    } else if (ap.kind === "rule_change") {
+      if (ok) await applyChange(ap.agent, ap.target || { kind:"team", team:ap.team }, ap.after, "중대", ap.reason, ap.before);
+      else await logDecision("REJECTED", `${ap.agent}/${ap.team||ap.target?.kind||""}`, "중대 규칙 변경 반려");
+    }
+  } catch(e) { toast("처리 실패: " + errText(e)); }
+}
+
+/* ---------- rule edits: 팀 프롬프트 · 운영 규칙 · 워크플로우 순서 ---------- */
+function bump(v, major){ const [a,b,c] = String(v||"1.0.0").split(".").map(Number); return major ? `${a}.${b+1}.0` : `${a}.${b}.${c+1}`; }
+const targetLabel = (a, tg) => tg.kind === "rules" ? "운영 규칙" : tg.kind === "order" ? "워크플로우 순서" : (a.teams.find(t=>t.id===tg.team)?.name || tg.team) + " 프롬프트";
+async function applyChange(agentId, target, after, level, reason, before){
+  const a = S.agents[agentId]; const upd = {};
+  let prev;
+  if (target.kind === "rules") { prev = a.rules || ""; upd.rules = after; }
+  else if (target.kind === "order") { prev = a.teams.map(t=>t.id).join("\n"); const ids = String(after).split("\n"); upd.teams = ids.map(id => a.teams.find(t=>t.id===id)).filter(Boolean); if (upd.teams.length !== a.teams.length) throw new Error("팀 순서가 맞지 않아요"); }
+  else { prev = a.teams.find(t=>t.id===target.team)?.prompt || ""; upd.teams = a.teams.map(t => t.id===target.team ? { ...t, prompt: after } : t); }
+  const version = bump(a.version, level==="중대");
+  await S.db.doc(`agents/${agentId}`).update({ ...upd, version, updatedAt:now() });
+  await S.db.collection(`agents/${agentId}/changes`).add({ at:now(), team: target.kind==="team" ? target.team : `_${target.kind}`, level, reason: reason||"", before: before ?? prev, after, version });
+  await logDecision("RULE_EDIT", `${agentId}/${target.kind==="team"?target.team:target.kind}`, `${level} 변경 v${version}: ${reason||"대시보드에서 수정"}`);
+  toast(`저장했어요 (v${version})`);
+}
+async function proposeOrSave(a, target, before, after, level, why){
+  if (after === before) return toast("바뀐 내용이 없어요.");
+  if (!S.canWrite) return toast("수정 권한이 없어요.");
+  if (level === "중대") {
+    await addApproval({ kind:"rule_change", agent:a.id, team: target.team||"", target, point:"규칙·워크플로우 대폭 수정", what:`${a.name} · ${targetLabel(a,target)}을(를) 크게 바꿔요.\n이유: ${why||"(없음)"}`, ifApprove:"새 내용을 적용하고 버전을 올려요.", ifReject:"지금 내용을 그대로 둬요.", before, after, reason: why });
+    toast("승인함에 올렸어요.");
+  } else await applyChange(a.id, target, after, "경미", why, before);
+}
+function lineDiff(a, b){
+  const A = String(a).split("\n"), B = String(b).split("\n"), sa = new Set(A), sb = new Set(B);
+  return [...A.filter(l=>!sb.has(l)).map(l=>`<div class="d">- ${esc(l)}</div>`), ...B.filter(l=>!sa.has(l)).map(l=>`<div class="a">+ ${esc(l)}</div>`)].join("") || "<div class='muted'>바뀐 줄 없음</div>";
+}
+
+/* ---------- views ---------- */
+function counts(){
+  const tasks = S.runs.flatMap(r=>r.tasks||[]);
+  return { run: tasks.filter(t=>t.status==="running"||t.status==="queued").length, wait: S.approvals.filter(a=>a.status==="waiting").length, out: S.outputs.length, tasks };
+}
+const editing = () => { const e = document.activeElement; return !!(e && $("view").contains(e) && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)); };
+function soft(){ const c = renderHead(); if (editing()) { S.pending = true; return; } S.pending = false; renderView(c); }
+$("view").addEventListener("focusout", () => setTimeout(() => { if (S.pending && !editing()) soft(); }, 250));
+function renderHead(){
+  const c = counts();
+  $("fRun").textContent = c.run; $("fWait").textContent = c.wait; $("fOut").textContent = c.out;
+  $("nWait").hidden = !c.wait; $("nWait").textContent = c.wait;
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v===S.view ? "page":"false"));
+  return c;
+}
+function render(){ renderView(renderHead()); }
+function renderView(c){
+  const v = $("view");
+  if (!S.loaded) { v.innerHTML = `<p class="muted">불러오는 중…</p>`; return; }
+  if (S.view === "approvals") return renderApprovals(v);
+  if (S.view === "outputs") return renderOutputs(v);
+  if (S.view === "new") return renderWizard(v);
+  if (S.view === "agent" && S.agents[S.agentSel]) return renderAgent(v);
+  renderBoard(v, c);
+}
+
+function stationState(a){
+  const st = a.teams.map(()=>({busy:0, wait:0}));
+  for (const r of S.runs) for (const t of r.tasks||[]) if (t.agent===a.id && st[t.stage]) {
+    if (t.status==="waiting_approval") st[t.stage].wait++; else if (t.status==="running"||t.status==="queued") st[t.stage].busy++;
+  }
+  return st;
+}
+function renderBoard(v, c){
+  const list = agentList();
+  const rows = list.map(a => {
+    const st = stationState(a), mine = c.tasks.filter(t=>t.agent===a.id);
+    const n = x => mine.filter(t=>t.status===x).length;
+    return `<div class="lrow" role="button" tabindex="0" data-agent="${esc(a.id)}" style="--c:${esc(a.theme?.color||"#3b3b3b")}">
+      <div class="lname"><div class="badge" style="background:${esc(a.theme?.color||"#3b3b3b")}">${esc(a.no||ICONS[a.theme?.icon]||"✧")}</div><div><b>${esc(a.name)}</b><span>${a.status==="active" ? `v${esc(a.version||"1.0.0")}` : `<span class="status-draft">${a.status==="draft"?"등록 승인 대기":esc(a.status)}</span>`}</span></div></div>
+      <div class="route" style="--n:${a.teams.length}">${a.teams.map((tm,i)=>{ const s=st[i]; const cls = s.wait?"wait":s.busy?"busy":""; return `<div class="st ${cls}"><span class="dot">${s.wait||s.busy||""}</span><small>${esc(tm.name)}</small></div>`; }).join("")}</div>
+      <div class="lcount"><div>${n("running")+n("queued")}<i>진행</i></div><div style="color:var(--red)">${n("waiting_approval")}<i>승인</i></div><div>${n("completed")}<i>완료</i></div></div>
+    </div>`; }).join("");
+  const waits = S.approvals.filter(a=>a.status==="waiting").slice(0,4);
+  const runs = S.runs.slice(0,6);
+  v.innerHTML = `
+  <h2>사업팀 운행 현황</h2>
+  <p class="muted small" style="margin-top:-6px">줄 하나가 사업팀 하나, 정거장이 내부 팀이에요. 검은 점은 작업 중, 빨간 점은 대표님 승인을 기다리는 곳이에요. 줄을 누르면 팀 규칙을 볼 수 있어요.</p>
+  <div class="board">${rows || `<p class="muted" style="padding:20px 0">등록된 사업팀이 없어요. 위 메뉴의 ‘＋ 새 서브에이전트’로 만들 수 있어요.</p>`}</div>
+  <div class="cols">
+    <section><h2>최근 지시</h2>${runs.length ? `<div class="runs">${runs.map(runHtml).join("")}</div>` : `<p class="muted">아직 지시가 없어요. 위 입력창에 이번 주 목표를 적어 보세요.</p>`}
+      ${c.tasks.some(t=>t.status==="queued") && !S.busy ? `<button class="primary" id="resume">대기 중인 작업 이어서 진행</button>`:""}</section>
+    <section><h2>승인 대기 ${waits.length?`<a href="#approvals" class="small" style="color:var(--red)">전체 보기</a>`:""}</h2>${waits.length?waits.map(apHtml).join(""):`<p class="muted">대기 중인 승인이 없어요.</p>`}
+      <h2 style="margin-top:26px">메인 에이전트 결정 기록</h2><ul class="log">${S.decisions.slice(0,14).map(d=>`<li><time>${fmt(d.at)}</time><span class="tag ${/REWORK|ESCALATE|FAILED|REJECT|STOP/.test(d.type)?"r":""}">${esc(d.type)}</span><span>${esc(d.target)} · ${esc(d.reason)}</span></li>`).join("") || `<li class="muted">기록이 없어요.</li>`}</ul></section>
+  </div>`;
+  v.querySelectorAll(".lrow").forEach(el => { const go=()=>{ location.hash = "agent-" + el.dataset.agent; }; el.onclick=go; el.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go();} }; });
+  bindAp(v); const rb=$("resume"); if (rb) rb.onclick = driveAll;
+}
+function runHtml(r){
+  return `<div class="run"><div class="meta small muted">${fmt(r.createdAt)} · ${esc(r.id)}</div><b>${esc(r.summary||r.goal)}</b>${(r.assumptions||[]).length?`<div class="small muted">기본값으로 정한 것: ${esc(r.assumptions.join(" / "))}</div>`:""}${(r.options||[]).length?`<div class="small muted">다른 선택지: ${esc(r.options.join(" / "))}</div>`:""}
+  ${(r.tasks||[]).map(t=>{ const a=S.agents[t.agent]; const tm=a?.teams?.[t.stage]; return `<div class="task"><div><span class="sw" style="background:${esc(a?.theme?.color||"#888")}"></span>${esc(a?.name||t.agent)} · <span class="muted">${esc(tm?.name||"")}</span>${t.retries?` <span class="small muted">재시도 ${t.retries}/2</span>`:""}${t.status==="failed"&&t.note?`<div class="small err">${esc(t.note)}</div>`:""}</div><span class="pill ${t.status}">${STATUS[t.status]||t.status}</span></div>`; }).join("")}</div>`;
+}
+function apHtml(ap){
+  const a = S.agents[ap.agent];
+  return `<div class="item red" data-ap="${esc(ap.id)}"><div class="meta">${fmt(ap.at)} · ${esc(a?.name||ap.agent)} · <b style="color:var(--red)">${esc(ap.point)}</b></div>
+  <div class="prose">${esc(ap.what)}</div>
+  <p class="small" style="margin:8px 0 0"><b>승인하면</b> ${esc(ap.ifApprove)}<br><b>반려하면</b> ${esc(ap.ifReject)}</p>
+  ${ap.runId?`<p class="small" style="margin:6px 0 0"><a href="#outputs" data-run="${esc(ap.runId)}" data-task="${esc(ap.taskId||"")}">산출물 보기 →</a></p>`:""}
+  <textarea class="apnote" placeholder="반려 사유나 수정 지시 (선택)" style="min-height:60px;margin-top:10px" aria-label="수정 지시"></textarea>
+  <div class="acts"><button class="primary" data-ok="1">승인</button><button data-ok="0">반려 · 다시 작업</button>${ap.kind==="task"?`<button class="ghost" data-stop="1">중단</button>`:""}</div></div>`;
+}
+function bindAp(root){
+  root.querySelectorAll("[data-ap]").forEach(box => {
+    const ap = S.approvals.find(x=>x.id===box.dataset.ap); if (!ap) return;
+    box.querySelectorAll("button").forEach(b => b.onclick = () => { if (!S.canWrite) return toast("승인 권한이 없어요."); box.querySelectorAll("button").forEach(x=>x.disabled=true); const note = box.querySelector(".apnote").value.trim(); decide(b.dataset.stop ? { ...ap, stop:true } : ap, b.dataset.ok==="1", note); });
+    box.querySelectorAll("a[data-run]").forEach(l => l.onclick = () => { const o = S.outputs.find(o=>o.runId===l.dataset.run && (!l.dataset.task || o.taskId===l.dataset.task)); S.outSel = o?.id || null; });
+  });
+}
+function renderApprovals(v){
+  const w = S.approvals.filter(a=>a.status==="waiting"), done = S.approvals.filter(a=>a.status!=="waiting").slice(0,20);
+  v.innerHTML = `<h2>승인함</h2><p class="muted small" style="margin-top:-6px">기획 확정, 공개·발행 직전, 규칙의 큰 변경, 새 에이전트 등록은 대표님이 승인해야 다음으로 넘어가요.</p>
+  <div class="cols" style="margin-top:12px"><section>${w.length?w.map(apHtml).join(""):`<p class="muted">대기 중인 승인이 없어요.</p>`}</section>
+  <section><h3>처리한 기록</h3><ul class="log">${done.map(a=>`<li><time>${fmt(a.decidedAt)}</time><span class="tag ${a.status==="approved"?"":"r"}">${a.status==="approved"?"승인":"반려"}</span><span>${esc(S.agents[a.agent]?.name||a.agent)} · ${esc(a.point)}${a.note?` · ${esc(a.note)}`:""}</span></li>`).join("")||`<li class="muted">아직 없어요.</li>`}</ul></section></div>`;
+  bindAp(v);
+}
+function renderOutputs(v){
+  const list = S.outputs;
+  const sel = list.find(o=>o.id===S.outSel) || list[0];
+  v.innerHTML = `<h2>산출물 보관함</h2>${list.length?`<div class="split"><div class="olist">${list.map(o=>`<button data-o="${esc(o.id)}" aria-pressed="${o===sel}"><b>${esc(o.agentName)} · ${esc(o.teamName)}</b><br><span class="small muted">${fmt(o.at)} · ${esc(o.runId)}${o.retry?` · 재작업 ${o.retry}`:""}</span></button>`).join("")}</div>
+  <div><div class="row" style="margin:0 0 10px"><button id="oDl" class="primary">.md 파일로 받기</button><button id="oCopy" class="ghost">복사</button></div><div class="preview prose" id="oPrev"></div></div></div>`:`<p class="muted">아직 산출물이 없어요. 관제 화면에서 목표를 지시하면 팀별 결과물이 여기에 쌓여요.</p>`}`;
+  if (!sel) return;
+  $("oPrev").textContent = sel.text;
+  v.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { S.outSel = b.dataset.o; render(); });
+  $("oDl").onclick = () => saveFile(`${sel.runId}_${sel.agent}_${sel.team}.md`, sel.text);
+  $("oCopy").onclick = async () => { try { await navigator.clipboard.writeText(sel.text); toast("복사했어요"); } catch(e){ toast("복사할 수 없어요"); } };
+}
+async function saveFile(filename, data){
+  if (!S.downloads) return toast("이 화면에서는 파일 받기를 쓸 수 없어요.");
+  try { await S.downloads.save({ filename, data }); } catch(e) { if (e?.code!=="cancelled") toast("받기 실패: " + errText(e)); }
+}
+
+/* ---------- agent detail ---------- */
+let changesUnsub = null, changesFor = null, changes = [];
+function watchChanges(id){
+  if (changesFor === id) return; changesUnsub?.(); changesFor = id; changes = [];
+  changesUnsub = S.db.collection(`agents/${id}/changes`).orderBy("at","desc").limit(30).onSnapshot(s => { changes = s.docs.map(d=>({id:d.id,...d.data()})); if (S.view==="agent") renderChanges(); }, ()=>{});
+}
+function curTarget(a){ return S.editKind === "rules" ? { kind:"rules" } : S.editKind === "order" ? { kind:"order" } : { kind:"team", team:a.teams[S.teamSel]?.id }; }
+function renderChanges(){ const el=$("chg"); if (!el) return; const a=S.agents[S.agentSel]; const tg=curTarget(a);
+  const key = tg.kind==="team" ? tg.team : `_${tg.kind}`;
+  const mine = changes.filter(c=>c.team===key);
+  el.innerHTML = mine.length ? mine.map(c=>`<details><summary>${fmt(c.at)} · v${esc(c.version)} · ${esc(c.level)} · ${esc(c.reason||"")}</summary><div class="diff">${lineDiff(c.before,c.after)}</div></details>`).join("") : `<p class="muted small">${esc(targetLabel(a,tg))}은(는) 아직 바뀐 적이 없어요.</p>`; }
+function renderAgent(v){
+  const a = S.agents[S.agentSel]; watchChanges(a.id);
+  if (S.teamSel >= a.teams.length) S.teamSel = 0;
+  S.editKind ||= "team";
+  const tg = curTarget(a), tm = a.teams[S.teamSel];
+  S.order = S.order && S.order.agent===a.id ? S.order : { agent:a.id, ids:a.teams.map(t=>t.id) };
+  const kinds = [["team","팀 프롬프트"],["rules","운영 규칙 · 출력 포맷"],["order","워크플로우 순서"]];
+  const editor = tg.kind === "order"
+    ? `<h3>워크플로우 순서</h3><p class="small muted" style="margin-top:0">순서 변경은 항상 ‘중대’라서 승인 후 반영돼요. 마지막 팀이 최종 검수를 맡아요.</p>
+       ${S.order.ids.map((id,i)=>`<div class="task"><div><b>${i+1}</b> · ${esc(a.teams.find(t=>t.id===id)?.name||id)}</div><div class="row" style="margin:0"><button class="ghost" data-up="${i}" ${i?"":"disabled"} aria-label="위로">↑</button><button class="ghost" data-down="${i}" ${i<S.order.ids.length-1?"":"disabled"} aria-label="아래로">↓</button></div></div>`).join("")}
+       <input id="pWhy" placeholder="왜 순서를 바꾸나요?" style="margin-top:10px" aria-label="변경 이유">
+       <div class="row"><button class="primary" id="oSave">승인 요청</button><button class="ghost" id="oReset">되돌리기</button></div>`
+    : `<h3>${tg.kind==="rules" ? `${esc(a.name)} 운영 규칙 (실행 규칙·완료 기준·출력 포맷)` : `${esc(tm.name)} 시스템 프롬프트`}</h3>
+    <textarea id="pEdit" aria-label="편집기"></textarea>
+    <div class="row"><label class="small">변경 수준 <select id="pLevel"><option value="경미">경미 (문구·예시·체크리스트·출력 포맷 세부) — 바로 반영</option><option value="중대">중대 (역할·순서·권한·승인 지점·금지사항) — 승인 후 반영</option></select></label></div>
+    <input id="pWhy" placeholder="왜 바꾸나요? (예: 초반 3초 훅이 계속 반려됨)" style="margin-top:8px" aria-label="변경 이유">
+    <div class="row"><button class="primary" id="pSave">저장</button><button class="ghost" id="pAi">AI 개선 제안</button><button class="ghost" id="pReset">되돌리기</button></div>
+    <p class="small muted">AGENTS.md의 승인 지점과 금지사항을 완화하는 변경은 할 수 없어요.</p>`;
+  v.innerHTML = `<p><a href="#board">← 관제 화면</a></p>
+  <div class="ahead" style="--c:${esc(a.theme?.color)}"><div class="badge" style="background:${esc(a.theme?.color)};width:56px;height:56px;font-size:22px">${esc(a.no||ICONS[a.theme?.icon]||"✧")}</div>
+  <div><h2 style="margin:0">${esc(a.name)}</h2><div class="muted small">v${esc(a.version)} · ${a.status==="active"?"운영 중":"등록 승인 대기"} · 호출 키워드: ${esc((a.triggers||[]).join(", "))}</div>${a.routeRule?`<div class="small">호출 조건: ${esc(a.routeRule)}</div>`:""}<div>${esc(a.goal)}</div></div></div>
+  <h3>내부 팀 파이프라인</h3>
+  <div class="teams" style="--c:${esc(a.theme?.color)}">${a.teams.map((t,i)=>`<button class="tcard" data-t="${i}" aria-pressed="${tg.kind==="team" && i===S.teamSel}"><span>${i+1}단계</span><b>${esc(t.name)}</b><span>${esc(t.input||"")} → ${esc(t.output||"")}</span></button>`).join("")}</div>
+  <nav class="tabs" style="margin:0 0 14px" aria-label="편집 대상">${kinds.map(([k,l])=>`<a href="javascript:void 0" data-k="${k}" aria-current="${S.editKind===k?"page":"false"}">${l}</a>`).join("")}</nav>
+  <div class="editor"><div>${editor}</div>
+    <div><h3>변경 이력 (메인 에이전트·대표 수정 비교)</h3><div id="chg"></div>
+    <details><summary>승인 필수 단계</summary><ul class="small">${(a.approvals||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details></div></div>`;
+  v.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { S.teamSel = +b.dataset.t; S.editKind = "team"; render(); });
+  v.querySelectorAll("[data-k]").forEach(b => b.onclick = e => { e.preventDefault(); S.editKind = b.dataset.k; render(); });
+  if (tg.kind === "order") {
+    const mv = (i,d) => { const ids = S.order.ids; [ids[i], ids[i+d]] = [ids[i+d], ids[i]]; render(); };
+    v.querySelectorAll("[data-up]").forEach(b => b.onclick = () => mv(+b.dataset.up, -1));
+    v.querySelectorAll("[data-down]").forEach(b => b.onclick = () => mv(+b.dataset.down, 1));
+    $("oReset").onclick = () => { S.order = null; render(); };
+    $("oSave").onclick = () => proposeOrSave(a, tg, a.teams.map(t=>t.id).join("\n"), S.order.ids.join("\n"), "중대", $("pWhy").value.trim());
+  } else {
+    const before = tg.kind === "rules" ? (a.rules||"") : (tm.prompt||"");
+    $("pEdit").value = before;
+    $("pReset").onclick = () => { $("pEdit").value = before; };
+    $("pSave").onclick = () => proposeOrSave(a, tg, before, $("pEdit").value, $("pLevel").value, $("pWhy").value.trim());
+    $("pAi").onclick = async () => {
+      if (!S.sample) return toast("AI를 쓸 수 없어요.");
+      const recent = S.decisions.filter(d=>d.target?.startsWith(a.id) && /REWORK|ESCALATE|REJECT|RETRY/.test(d.type)).slice(0,6).map(d=>"- "+d.reason).join("\n") || "- (최근 반려 기록 없음: 명확성과 출력 형식을 다듬어라)";
+      $("pAi").disabled = true; $("pAi").textContent = "제안 작성 중…";
+      try {
+        const r = await S.sample(`너는 메인 에이전트다. 아래 ${tg.kind==="rules"?"서브에이전트 운영 규칙":"팀 시스템 프롬프트"}를 최근 반려·오류 사유를 반영해 개선하라. 구조(제목 순서)는 유지하고 승인 지점·금지사항은 절대 완화하지 마라. 개선된 전문만 마크다운으로 답하라.\n\n[최근 반려·오류 사유]\n${recent}\n\n[현재 내용]\n${before}`, { modelTier:"default" });
+        $("pEdit").value = r.text.trim(); $("pWhy").value = "메인 에이전트 개선 제안 반영"; toast("제안을 편집기에 넣었어요. 확인 후 저장하세요.");
+      } catch(e) { toast("제안 실패: " + errText(e)); }
+      finally { $("pAi").disabled = false; $("pAi").textContent = "AI 개선 제안"; }
+    };
+  }
+  renderChanges();
+}
+
+/* ---------- new agent wizard ---------- */
+const TEMPLATE_TEAMS = [["planning-research","기획 · 리서치팀","메인 지시, 목표","기획서"],["production","제작 · 실행팀","기획서","산출물 초안"],["qa-packaging","검수 · 패키징팀","산출물 초안","최종 패키지와 검수 리포트"],["ops-improvement","운영 · 개선팀","최종 패키지, 성과 데이터","운영 로그와 개선안"]];
+function newWiz(){ return { step:0, name:"", id:"", goal:"", color:SWATCH[1], icon:"sparkles", teams:TEMPLATE_TEAMS.map(([id,name,input,output])=>({id,name,input,output})), tools:"", auto:"초안 작성, 내부 재작업", approvals:[...REQUIRED_APPROVALS], extra:"", triggers:"", routeRule:"" }; }
+function wizErrors(w){
+  const e = [];
+  if (!w.name.trim()) e.push("에이전트 이름을 적어 주세요.");
+  if (!ID_RE.test(w.id)) e.push("ID는 영문 소문자로 시작하고 소문자·숫자·하이픈만 써요 (예: newsletter).");
+  if (S.agents[w.id]) e.push("같은 ID의 에이전트가 이미 있어요.");
+  if (w.goal.trim().length < 5) e.push("핵심 목표를 한 문장으로 적어 주세요.");
+  if (w.teams.length < 1 || w.teams.length > 8) e.push("내부 팀은 1~8개여야 해요.");
+  w.teams.forEach((t,i) => { if (!ID_RE.test(t.id)) e.push(`${i+1}번 팀 ID 형식이 맞지 않아요.`); if (!t.name.trim()) e.push(`${i+1}번 팀 이름을 적어 주세요.`); });
+  if (new Set(w.teams.map(t=>t.id)).size !== w.teams.length) e.push("팀 ID가 겹쳐요.");
+  if (!splitList(w.triggers).length) e.push("호출 키워드를 1개 이상 적어 주세요.");
+  if (String(w.routeRule||"").trim().length < 5) e.push("호출 조건(라우팅 규칙)을 한 문장으로 적어 주세요.");
+  return e;
+}
+const splitList = s => String(s).split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+function renderWizard(v){
+  const w = S.wiz ||= newWiz();
+  const names = ["① 기본 정보","② 내부 팀","③ 권한·도구","④ 호출 조건"];
+  let body = "";
+  if (w.step === 0) body = `<label>에이전트 이름<input id="wName" value="${esc(w.name)}" placeholder="뉴스레터 구독 수익화 에이전트"></label>
+    <label>ID <span class="hint">영문 소문자·숫자·하이픈 (폴더 이름이 돼요)</span><input id="wId" value="${esc(w.id)}" placeholder="newsletter"></label>
+    <label>핵심 수익·업무 목표<textarea id="wGoal" style="min-height:70px" placeholder="주 1회 뉴스레터 발행으로 유료 구독 전환">${esc(w.goal)}</textarea></label>
+    <div><b class="small">노선 색상</b><div class="swatches">${SWATCH.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===w.color}" style="background:${c}" aria-label="색상 ${c}"></button>`).join("")}</div></div>`;
+  if (w.step === 1) body = `<p class="small muted" style="margin:0">기본 4팀 틀(기획·리서치 / 제작·실행 / 검수·패키징 / 운영·개선)이 들어 있어요. 마지막 팀이 최종 검수를 맡아요.</p>
+    ${w.teams.map((t,i)=>`<div class="trow"><input data-tn="${i}" value="${esc(t.name)}" aria-label="${i+1}번 팀 이름"><input data-ti="${i}" value="${esc(t.id)}" aria-label="${i+1}번 팀 ID"><button type="button" class="ghost" data-del="${i}" ${w.teams.length<2?"disabled":""}>삭제</button></div>`).join("")}
+    <div class="row"><button type="button" id="wAdd" ${w.teams.length>=8?"disabled":""}>＋ 팀 추가</button><button type="button" class="ghost" id="wTpl">기본 4팀으로 되돌리기</button></div>`;
+  if (w.step === 2) body = `<label>외부 스크립트·웹훅·MCP 도구 <span class="hint">쉼표로 구분 (없으면 비워 두세요)</span><input id="wTools" value="${esc(w.tools)}"></label>
+    <label>자동 실행 허용 범위<input id="wAuto" value="${esc(w.auto)}"></label>
+    <div><b class="small">대표 승인 필수 단계</b>
+    ${REQUIRED_APPROVALS.map(x=>`<label class="chk"><input type="checkbox" checked disabled> ${esc(x)} <span class="hint">(필수)</span></label>`).join("")}</div>
+    <label>추가 승인 단계 <span class="hint">쉼표로 구분</span><input id="wExtra" value="${esc(w.extra)}" placeholder="구독자에게 발송 직전"></label>`;
+  if (w.step === 3) {
+    const tr = splitList(w.triggers), overlap = [];
+    activeAgents().forEach(a => (a.triggers||[]).forEach(k => { if (tr.includes(k)) overlap.push(`${k} (${a.name})`); }));
+    const errs = wizErrors(w);
+    body = `<label>메인 에이전트가 이 에이전트를 부를 키워드 <span class="hint">쉼표로 구분</span><input id="wTrig" value="${esc(w.triggers)}" placeholder="뉴스레터, 구독, 이메일 발송"></label>
+    <label>호출 조건 (라우팅 규칙) <span class="hint">메인 에이전트가 언제 이 에이전트를 부를지 한두 문장</span><textarea id="wRule" style="min-height:64px" placeholder="구독자 대상 이메일 콘텐츠를 만들거나 발송 준비가 필요할 때">${esc(w.routeRule)}</textarea></label>
+    ${overlap.length?`<p class="small"><b style="color:var(--red)">겹치는 키워드</b> ${esc(overlap.join(", "))}: 두 에이전트가 같이 호출될 수 있어요.</p>`:""}
+    <div class="item"><b>${esc(w.name||"(이름 없음)")}</b> · <span class="muted">${esc(w.id||"-")}</span><div class="small">${esc(w.goal)}</div><div class="small muted">${w.teams.map(t=>esc(t.name)).join(" → ")}</div></div>
+    ${errs.length?`<div class="err small">${errs.map(esc).join("<br>")}</div>`:`<p class="small muted">만들면 ‘등록 승인 대기’ 상태로 생기고, 승인함에서 승인하면 바로 지시를 받을 수 있어요.</p>`}`;
+  }
+  v.innerHTML = `<h2>새 서브에이전트 만들기</h2><div class="steps">${names.map((n,i)=>`<span class="${i===w.step?"on":""}">${n}</span>`).join("")}</div>
+  <form class="form" id="wForm">${body}<div class="row"><button type="button" class="ghost" id="wBack" ${w.step?"":"hidden"}>이전</button>${w.step<3?`<button class="primary" type="submit">다음</button>`:`<button class="primary" type="submit" ${wizErrors(w).length?"disabled":""}>만들기</button>`}</div></form>`;
+  const sync = () => {
+    const g = id => $(id);
+    if (g("wName")) { w.name = g("wName").value; w.id = g("wId").value.trim(); w.goal = g("wGoal").value; }
+    v.querySelectorAll("[data-tn]").forEach(i => w.teams[+i.dataset.tn].name = i.value);
+    v.querySelectorAll("[data-ti]").forEach(i => w.teams[+i.dataset.ti].id = i.value.trim());
+    if (g("wTools")) { w.tools = g("wTools").value; w.auto = g("wAuto").value; w.extra = g("wExtra").value; w.approvals = [...REQUIRED_APPROVALS]; }
+    if (g("wTrig")) { w.triggers = g("wTrig").value; w.routeRule = g("wRule").value; }
+  };
+  v.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { sync(); w.color = b.dataset.c; render(); });
+  v.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { sync(); w.teams.splice(+b.dataset.del,1); render(); });
+  if ($("wAdd")) $("wAdd").onclick = () => { sync(); w.teams.push({ id:`team-${w.teams.length+1}`, name:"새 팀", input:"", output:"" }); render(); };
+  if ($("wTpl")) $("wTpl").onclick = () => { w.teams = newWiz().teams; render(); };
+  if ($("wTrig")) $("wTrig").oninput = () => { sync(); clearTimeout(renderWizard.t); renderWizard.t = setTimeout(()=>{ const pos=$("wTrig").selectionStart; render(); $("wTrig").focus(); $("wTrig").setSelectionRange(pos,pos); }, 500); };
+  $("wBack").onclick = () => { sync(); w.step--; render(); };
+  $("wForm").onsubmit = e => { e.preventDefault(); sync(); if (w.step < 3) { w.step++; render(); } else createAgent(w); };
+}
+function teamPrompt(name, t, i, teams){
+  const next = teams[i+1];
+  return `# ${t.name} — 시스템 프롬프트\n\n소속: ${name} · 파이프라인 ${i+1}/${teams.length} 단계 · 상위 규칙: AGENTS.md, ${name} 운영 규칙\n\n## 역할\n\n당신은 ${name} 에이전트의 **${t.name}**입니다.\n\n## 입력\n\n- ${t.input || (i? teams[i-1].name+" 산출물" : "메인 지시, 목표")}\n- 앞 단계 인계서(핵심 요약 + 파일 경로)\n\n## 출력\n\n${t.output || t.name+" 산출물"}\n\n## 품질 기준\n\n- [ ] AGENTS.md 7장 공통 품질 기준 통과\n${next?"":"- [ ] 에이전트 완료 기준 전 항목 체크, qa_report 작성\n"}\n## 인계\n\n${next ? `완료 후 ${next.name}에 인계서를 넘깁니다.` : "마지막 단계입니다. 완료 기준으로 최종 검수한 뒤 메인 에이전트에 보고합니다."}\n`;
+}
+async function createAgent(w){
+  if (!S.canWrite) return toast("만들 권한이 없어요.");
+  const teams = w.teams.map((t,i,arr) => ({ id:t.id, name:t.name.trim(), input: t.input || (i? arr[i-1].name+" 산출물" : "메인 지시, 목표"), output: t.output || t.name+" 산출물", job:"", prompt: teamPrompt(w.name, t, i, arr) }));
+  const approvals = [...w.approvals, ...splitList(w.extra)];
+  const rules = `# ${w.name} 운영 규칙\n\n> 상위 규칙: AGENTS.md → 메인 에이전트 규칙. 이 문서는 상위 규칙을 완화할 수 없습니다.\n\n## 1. 사명\n\n${w.goal}\n\n## 2. 내부 팀 파이프라인\n\n${teams.map((t,i)=>`${i+1}. ${t.name}`).join("\n")}\n\n## 3. 사용자 승인 필수 지점\n\n${approvals.map(x=>"- "+x).join("\n")}\n\n## 4. 자동 실행 허용 범위\n\n${w.auto}\n\n## 5. 도구\n\n${splitList(w.tools).map(x=>"- "+x).join("\n")||"- 없음"}\n`;
+  const used = agentList().map(a=>parseInt(a.no,10)).filter(n=>n>0);
+  const doc = { id:w.id, no: pad((used.length?Math.max(...used):0)+1), name:w.name.trim(), role:"sub_agent", status:"draft", version:"0.1.0", goal:w.goal.trim(), theme:{ icon:w.icon, color:w.color }, triggers: splitList(w.triggers), routeRule: w.routeRule.trim(), approvals, done:["팀 지침의 출력 항목이 모두 있다"], forbid:[], tools: splitList(w.tools), auto: w.auto, teams, rules, createdAt:now(), updatedAt:now() };
+  try {
+    await S.db.doc(`agents/${w.id}`).set(doc);
+    await addApproval({ kind:"agent_register", agent:w.id, team:"", point:"신규 에이전트 등록", what:`새 서브에이전트 ‘${doc.name}’를 정식 등록할까요?\n팀: ${teams.map(t=>t.name).join(" → ")}\n호출 키워드: ${doc.triggers.join(", ")}\n호출 조건: ${doc.routeRule}`, ifApprove:"레지스트리에 등록돼 바로 지시를 받을 수 있어요.", ifReject:"초안 상태로 남아요." });
+    await logDecision("DRAFT", w.id, "새 서브에이전트 초안 생성, 등록 승인 대기");
+    S.wiz = null; toast("만들었어요. 승인함에서 등록을 승인해 주세요."); location.hash = "approvals";
+  } catch(e) { toast("만들기 실패: " + errText(e)); }
+}
+
+/* ---------- folder sync (desktop app) ---------- */
+const FS = { on:false, root:"D:/클로드/사업제작소/기록", timer:null, busy:false, last:0, err:"" };
+try { const s = JSON.parse(localStorage.getItem("bs-fs")||"{}"); FS.on = !!s.on; if (s.root) FS.root = s.root; } catch(e) {}
+$("fsRoot").value = FS.root;
+const fsKeep = () => { try { localStorage.setItem("bs-fs", JSON.stringify({ on:FS.on, root:FS.root })); } catch(e) {} };
+function renderFs(){
+  const has = !!S.desktop?.fs;
+  $("fsToggle").textContent = FS.on ? "끄기" : "켜기"; $("fsToggle").disabled = !has; $("fsNow").disabled = !has || !FS.on;
+  $("fsInfo").textContent = !has ? "데스크톱 앱으로 설치하면 에이전트 규칙과 실행 기록을 컴퓨터 폴더에 자동으로 저장해요. (브라우저에서는 ‘전체 기록 받기’를 쓰세요)"
+    : FS.err ? "저장 실패: " + FS.err : FS.on ? (FS.busy ? "저장 중…" : FS.last ? `${fmt(FS.last)} 저장됨 · 바뀔 때마다 자동 저장` : "켜짐 · 곧 저장해요") : "꺼져 있어요.";
+}
+const safe = s => String(s).replace(/[\\/:*?"<>|]/g, "_");
+function fsFiles(){
+  const f = [];
+  for (const a of Object.values(S.agents)) {
+    const base = `agents/${safe(a.id)}`;
+    const teams = a.teams || [];
+    const manifest = a.role === "orchestrator"
+      ? { id:a.id, name:a.name, role:"orchestrator", version:a.version, status:a.status, goal:a.goal, theme:a.theme, rules_file:"orchestrator_rules.md", retry_limit:2 }
+      : { id:a.id, name:a.name, role:"sub_agent", version:a.version, status:a.status, goal:a.goal, theme:{ icon:a.theme?.icon||"sparkles", color:a.theme?.color||"#3B3B3B" }, rules_file:"orchestrator_rules.md",
+          routing:{ triggers:a.triggers||[], rule:a.routeRule||"", called_by:"main-orchestrator" },
+          teams: teams.map((t,i,arr)=>({ id:t.id, name:t.name, prompt:`teams/${t.id}/prompt.md`, input:t.input||"", output:t.output||"", next: arr[i+1]?.id || null })),
+          permissions:{ file_paths:[`agents/${a.id}/`, `runs/*/${a.id}/`], tools:a.tools||[], auto:["read_own_files","write_run_outputs","internal_rework"], requires_approval:a.approvals||REQUIRED_APPROVALS },
+          retry_limit:2 };
+    f.push([`${base}/manifest.json`, JSON.stringify(manifest, null, 2)]);
+    const rules = a.rules;
+    f.push([`${base}/orchestrator_rules.md`, rules || ""]);
+    for (const t of teams||[]) f.push([`${base}/teams/${safe(t.id)}/prompt.md`, t.prompt || ""]);
+  }
+  f.push(["agents/registry.json", JSON.stringify({ updated:new Date().toLocaleDateString("sv"), agents: [{ id:"main-orchestrator", name:"메인 에이전트 (총괄 오케스트레이터)", role:"orchestrator", status:"active", path:"agents/main-orchestrator/" }, ...agentList().filter(a=>a.status==="active").map(a=>({ id:a.id, no:a.no, name:a.name, role:"sub_agent", status:"active", path:`agents/${a.id}/`, triggers:a.triggers }))] }, null, 2)]);
+  for (const r of S.runs) {
+    f.push([`runs/${safe(r.id)}/status.json`, JSON.stringify(r, null, 2)]);
+    f.push([`runs/${safe(r.id)}/decisions.log`, S.decisions.filter(d=>d.runId===r.id).sort((x,y)=>x.at-y.at).map(d=>`${new Date(d.at).toISOString()} | main-orchestrator | ${d.type} | ${d.target} | 사유: ${d.reason}`).join("\n") + "\n"]);
+  }
+  for (const o of S.outputs) f.push([`runs/${safe(o.runId)}/${safe(o.agent)}/${safe(o.team)}/output/${new Date(o.at).toISOString().replace(/[:.]/g,"-")}.md`, o.text]);
+  f.push(["README.md", `# Bells의 사업제작소 기록\n\n앱의 ‘폴더 자동 저장’이 쓰는 폴더예요. 마지막 저장: ${new Date().toLocaleString("ko-KR")}\n\n- agents/: 에이전트 규칙과 팀 프롬프트\n- runs/: 지시별 상태, 결정 기록, 팀 산출물\n`]);
+  return f;
+}
+window.__bsExport = { fsFiles };
+const FSdone = new Map();
+async function fsRun(){
+  if (!FS.on || !S.desktop?.fs || !S.loaded || FS.busy) return;
+  FS.busy = true; FS.err = ""; renderFs();
+  try {
+    const fs = S.desktop.fs, root = FS.root.replace(/[\\/]+$/,""), dirs = new Set();
+    for (const [p, data] of fsFiles()) {
+      const full = `${root}/${p}`; if (FSdone.get(full) === data) continue;
+      const dir = full.slice(0, full.lastIndexOf("/")); if (!dirs.has(dir)) { await fs.mkdir(dir, { recursive:true }); dirs.add(dir); }
+      await fs.writeFile(full, data, "utf8"); FSdone.set(full, data);
+    }
+    FS.last = now();
+  } catch(e) { FS.err = errText(e); }
+  FS.busy = false; renderFs();
+}
+const fsSchedule = () => { clearTimeout(FS.timer); FS.timer = setTimeout(fsRun, 1500); };
+$("fsToggle").onclick = async () => { FS.root = $("fsRoot").value.trim() || FS.root; FS.on = !FS.on; fsKeep(); renderFs(); if (FS.on) fsRun(); };
+$("fsNow").onclick = () => { FS.root = $("fsRoot").value.trim() || FS.root; fsKeep(); FSdone.clear(); fsRun(); };
+$("fsRoot").onchange = () => { FS.root = $("fsRoot").value.trim() || FS.root; fsKeep(); FSdone.clear(); };
+$("dlAll").onclick = () => saveFile(`사업제작소_기록_${new Date().toLocaleDateString("sv")}.json`, JSON.stringify({ agents:S.agents, runs:S.runs, approvals:S.approvals, decisions:S.decisions, outputs:S.outputs }, null, 2));
+
+function appIcon(){
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "#0b0b0b"; g.fillRect(0,0,256,256);
+  [["#E4002B",70],["#0057B8",118],["#00875A",166],["#F2A900",214]].forEach(([col,y],i) => { g.fillStyle = col; g.fillRect(40,y-8,176,16); g.fillStyle="#fff"; g.beginPath(); g.arc(60+i*45,y,13,0,7); g.fill(); g.lineWidth=6; g.strokeStyle=col; g.stroke(); });
+  g.fillStyle="#fff"; g.font="800 30px Archivo, sans-serif"; g.fillText("BIZ",40,40);
+  return c.toDataURL("image/png");
+}
+async function setupDesktop(d){
+  S.desktop = d; renderFs();
+  if (!d) return;
+  if (d.app?.dock) { try { await d.app.dock.setIcon(appIcon()); } catch(e) {} }
+  if (d.install && !d.fs) {
+    try { const st = await d.install.state(); const b = $("installBtn"); b.hidden = !(st==="available" || (st==="installed" && d.install.open)); b.textContent = st==="installed" ? "앱 열기" : "앱으로 설치";
+      b.onclick = async () => { try { st==="installed" ? await d.install.open() : await d.install.request(); } catch(e) {} }; } catch(e) {}
+  }
+  if (FS.on) fsSchedule();
+}
+
+/* ---------- routing ---------- */
+function route(){
+  const h = location.hash.slice(1);
+  if (h.startsWith("agent-")) { const id = h.slice(6); if (S.agentSel !== id) S.teamSel = 0; S.view = "agent"; S.agentSel = id; }
+  else S.view = ["approvals","outputs","new"].includes(h) ? h : "board";
+  render(); window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- boot ---------- */
+async function boot(){
+  route();
+  const use = n => Promise.resolve(window.claude?.use?.(n) ?? null).catch(() => null);
+  use("desktop").then(setupDesktop);
+  const [db, sample, downloads, user] = await Promise.all([use("db"), use("sample"), use("downloads"), use("user")]);
+  Object.assign(S, { db, sample, downloads, user });
+  if (user) { try { const w = await user.can("data.write"); S.canWrite = w !== false; } catch(e) {} }
+  if (!sample) banner("<b>AI 실행 꺼짐</b> · 이 화면에서는 Claude를 부를 수 없어 지시 배분은 키워드로만 하고, 팀 작업은 진행되지 않아요.");
+  if (!db) { S.loaded = true; banner("<b>저장소에 연결할 수 없어요</b> · claude.ai에 로그인한 상태에서 열어 주세요."); render(); return; }
+  const slow = setTimeout(() => { if (!S.loaded) { S.loaded = true; banner("<b>불러오기가 늦어지고 있어요</b> · 잠시 뒤 다시 열어 주세요."); render(); } }, 10000);
+  let got = 0; const ready = () => { if (++got >= 2) { clearTimeout(slow); S.loaded = true; render(); } };
+  const onErr = e => { clearTimeout(slow); S.loaded = true; banner("<b>불러오기 실패</b> · " + esc(errText(e))); render(); };
+  const changed = () => { soft(); fsSchedule(); };
+  db.collection("agents").onSnapshot(s => { S.agents = {}; s.docs.forEach(d => S.agents[d.id] = { id:d.id, ...d.data() }); ready(); changed(); }, onErr);
+  db.collection("runs").orderBy("createdAt","desc").limit(40).onSnapshot(s => { S.runs = s.docs.map(d=>({ id:d.id, ...d.data() })); ready(); changed(); }, onErr);
+  db.collection("approvals").orderBy("at","desc").limit(80).onSnapshot(s => { S.approvals = s.docs.map(d=>({ id:d.id, ...d.data() })); changed(); }, ()=>{});
+  db.collection("decisions").orderBy("at","desc").limit(80).onSnapshot(s => { S.decisions = s.docs.map(d=>({ id:d.id, ...d.data() })); changed(); }, ()=>{});
+  db.collection("outputs").orderBy("at","desc").limit(120).onSnapshot(s => { S.outputs = s.docs.map(d=>({ id:d.id, ...d.data() })); changed(); }, ()=>{});
+  db.doc("settings/common").onSnapshot(d => { S.common = d.exists ? String(d.data().text||"") : ""; }, ()=>{});
+}
+renderFs();
+boot();
+}
+</script>
