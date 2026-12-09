@@ -2,7 +2,7 @@
   "id": "main-orchestrator",
   "name": "메인 에이전트 (총괄 오케스트레이터)",
   "role": "orchestrator",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "active",
   "goal": "사용자 목표를 태스크로 분배하고, 결과를 검토·수정하며, 신규 서브에이전트를 등록한다.",
   "theme": {

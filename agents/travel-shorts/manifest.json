@@ -1,0 +1,82 @@
+{
+  "id": "travel-shorts",
+  "name": "여행쇼츠제작소",
+  "role": "sub_agent",
+  "version": "1.0.0",
+  "status": "active",
+  "goal": "숙소 공식 사진으로 만든 여행 쇼츠(인스타 릴스 우선)에 제휴 링크를 연결해 예약 수수료 수익을 만든다.",
+  "theme": {
+    "icon": "plane",
+    "color": "#0094C6"
+  },
+  "rules_file": "orchestrator_rules.md",
+  "routing": {
+    "triggers": [
+      "여행쇼츠",
+      "여행 쇼츠",
+      "여행 릴스",
+      "숙소",
+      "호텔",
+      "리조트",
+      "펜션",
+      "쿠팡트래블",
+      "쿠팡 파트너스"
+    ],
+    "called_by": "main-orchestrator",
+    "rule": "숙소·여행 상품을 소개하는 숏폼 영상과 제휴 링크(쿠팡 파트너스 등) 연결이 필요할 때. '쇼츠'·'릴스'와 함께 여행·숙소 단어가 있으면 쇼츠제작소·마케팅보다 이 에이전트가 우선한다."
+  },
+  "teams": [
+    {
+      "id": "stay-planning",
+      "name": "숙소 발굴 & 기획팀",
+      "prompt": "teams/stay-planning/prompt.md",
+      "input": "메인 지시, 시즌·지역",
+      "output": "숙소 기획서와 공식 사진 7장 목록",
+      "next": "script-copy"
+    },
+    {
+      "id": "script-copy",
+      "name": "대본 & 카피팀",
+      "prompt": "teams/script-copy/prompt.md",
+      "input": "숙소 기획서, 사진 7장 목록",
+      "output": "확정 대본, 캡션, 링크 블록 제목",
+      "next": "motion-audio"
+    },
+    {
+      "id": "motion-audio",
+      "name": "AI 영상 & 오디오팀",
+      "prompt": "teams/motion-audio/prompt.md",
+      "input": "사진 7장 목록, 확정 대본",
+      "output": "움직임 프롬프트, 원본 비교 검수표, 음성·자막, 편집 순서표",
+      "next": "link-publish"
+    },
+    {
+      "id": "link-publish",
+      "name": "링크 & 발행·성과팀",
+      "prompt": "teams/link-publish/prompt.md",
+      "input": "완성 영상 재료, 캡션, 숙소 페이지 주소",
+      "output": "업로드 패키지, 링크 블록 정보, 검수 리포트, 성과 기록",
+      "next": null
+    }
+  ],
+  "permissions": {
+    "file_paths": [
+      "agents/travel-shorts/",
+      "runs/*/travel-shorts/"
+    ],
+    "tools": [],
+    "auto": [
+      "read_own_files",
+      "write_run_outputs",
+      "internal_rework",
+      "web_research"
+    ],
+    "requires_approval": [
+      "이번 편 숙소·기획 확정",
+      "인스타그램·유튜브 업로드 직전",
+      "유료 음성·영상 생성 도구 사용 직전(무료 크레딧 초과 포함)",
+      "숙소에 사진 사용 허락 메시지 보내기"
+    ]
+  },
+  "retry_limit": 2
+}
