@@ -33,7 +33,8 @@
 
 - `stay_brief.md`: 후보 3곳 비교표(지역, 물 시설, 1박 가격대, 대표 공간, 추천 이유), 추천 숙소, 관리번호(대장의 다음 번호)
 - `photo_list.json`: 사진 7장 `[{no, role: water|room|signature, source_url, page_url, note}]`
-- `permission_request_draft.md`: 숙소에 보낼 사진 사용 허락 메시지 초안 (보내기는 대표 승인 후)
+- 사진은 **쿠팡트래블 상품 페이지 사진을 우선**합니다. 7장을 모두 쿠팡트래블에서 고르면 허락 요청은 생략합니다.
+- `permission_request_draft.md`: 쿠팡트래블 외 출처 사진이 섞일 때만 작성. 숙소에 보낼 사진 사용 허락 메시지 초안 (보내기는 대표 승인 후)
 
 ## 품질 기준
 
