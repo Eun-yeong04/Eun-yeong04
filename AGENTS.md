@@ -19,7 +19,8 @@
   ├── AGENT 02 온라인쇼핑몰 판매      ← agents/online-shop/
   ├── AGENT 03 온라인 마케팅(인스타·스레드·X) ← agents/online-marketing/
   ├── AGENT 04 온라인 출판사          ← agents/online-publishing/
-  └── AGENT 05~ 신규 서브에이전트      ← agents/_template/ 으로 생성
+  ├── AGENT 05 여행쇼츠제작소         ← agents/travel-shorts/
+  └── AGENT 06~ 신규 서브에이전트      ← agents/_template/ 으로 생성
         └── 각 에이전트 내부: 4개 실무 팀 (기획 → 제작 → 검수·패키징 → 운영·개선)
 ```
 
@@ -204,6 +205,7 @@ agents/
   online-shop/                    ← AGENT 02
   online-marketing/               ← AGENT 03
   online-publishing/              ← AGENT 04
+  travel-shorts/                  ← AGENT 05
     manifest.json
     orchestrator_rules.md
     CHANGELOG.md

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-10",
   "agents": [
     {
       "id": "main-orchestrator",
@@ -74,6 +74,25 @@
         "원고",
         "EPUB",
         "도서"
+      ]
+    },
+    {
+      "id": "travel-shorts",
+      "no": "05",
+      "name": "여행쇼츠제작소",
+      "role": "sub_agent",
+      "status": "active",
+      "path": "agents/travel-shorts/",
+      "triggers": [
+        "여행쇼츠",
+        "여행 쇼츠",
+        "여행 릴스",
+        "숙소",
+        "호텔",
+        "리조트",
+        "펜션",
+        "쿠팡트래블",
+        "쿠팡 파트너스"
       ]
     }
   ]
