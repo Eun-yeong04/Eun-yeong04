@@ -2,7 +2,7 @@
   "id": "travel-shorts",
   "name": "여행쇼츠제작소",
   "role": "sub_agent",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "goal": "숙소 공식 사진으로 만든 여행 쇼츠(인스타 릴스 우선)에 제휴 링크를 연결해 예약 수수료 수익을 만든다.",
   "theme": {
@@ -64,7 +64,21 @@
       "agents/travel-shorts/",
       "runs/*/travel-shorts/"
     ],
-    "tools": [],
+    "tools": [
+      "instagram",
+      "inpock-link",
+      "coupang-partners",
+      "coupang-travel",
+      "trip-com",
+      "agoda",
+      "yanolja",
+      "google-flow",
+      "gemini",
+      "elevenlabs",
+      "vrew",
+      "capcut",
+      "kakaotalk"
+    ],
     "auto": [
       "read_own_files",
       "write_run_outputs",
