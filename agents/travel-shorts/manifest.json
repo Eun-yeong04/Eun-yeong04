@@ -2,7 +2,7 @@
   "id": "travel-shorts",
   "name": "여행쇼츠제작소",
   "role": "sub_agent",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "status": "active",
   "goal": "숙소 공식 사진으로 만든 여행 쇼츠(인스타 릴스 우선)에 제휴 링크를 연결해 예약 수수료 수익을 만든다.",
   "theme": {
@@ -75,9 +75,11 @@
       "google-flow",
       "gemini",
       "elevenlabs",
-      "vrew",
       "capcut",
-      "kakaotalk"
+      "kakaotalk",
+      "ffmpeg",
+      "remote-control-pc",
+      "chrome-browser"
     ],
     "auto": [
       "read_own_files",
@@ -86,10 +88,10 @@
       "web_research"
     ],
     "requires_approval": [
-      "이번 편 숙소·기획 확정",
+      "이번 편 숙소·기획 확정(하루 묶음 제작 때는 아침 9시 검토표에서 일괄 승인)",
       "인스타그램·유튜브 업로드 직전",
-      "유료 음성·영상 생성 도구 사용 직전(무료 크레딧 초과 포함)",
-      "숙소에 사진 사용 허락 메시지 보내기(쿠팡트래블 외 출처 사진을 쓸 때만)"
+      "유료 음성·영상 생성 도구 사용 직전(요금제 한도 초과·새 결제 포함)",
+      "숙소 공식 홈페이지 사진 사용(검토표 체크박스로 편마다 확인)"
     ]
   },
   "retry_limit": 2
