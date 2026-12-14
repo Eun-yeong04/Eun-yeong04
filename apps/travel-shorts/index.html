@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>여행쇼츠제작소</title>
+<meta name="claude:search" content="여행 숏폼 영상을 만드는 가상 회사 앱입니다. 픽셀 캐릭터 직원 다섯 명이 사무실 책상에서 일하고, 대표가 직원을 눌러 일을 지시합니다. 아침 9시 검토표에서 영상마다 체크박스로 확인하고 업로드를 승인합니다. 바다 창이 있는 픽셀 사무실 시뮬레이션 같은 화면입니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f5fbf'/%3E%3Crect x='3' y='9' width='10' height='3' fill='%23fff'/%3E%3Crect x='5' y='4' width='6' height='5' fill='%23ff8a1f'/%3E%3C/svg%3E">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6ec,#0f1a2b);--card:light-dark(#ffffff,#16243a);--sunk:light-dark(#f3ecdd,#1b2c46);
+--ink:light-dark(#1b2230,#eef3fb);--muted:light-dark(#6b6f7a,#9fb0c8);--line:light-dark(#e6dcc8,#2a3d5c);
+--sea:#1f5fbf;--sea2:light-dark(#d7e6fb,#1d3a66);--gyul:#ff8a1f;--gyul2:light-dark(#ffe6cc,#4a2c10);--coral:#e8384f;--ok:light-dark(#127a52,#5fd3a2);
+--wall:light-dark(#f6efe0,#13233a);--floor1:light-dark(#e9dcc3,#1a2b45);--floor2:light-dark(#e2d3b6,#172740)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,"Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Do Hyeon",system-ui,sans-serif;font-weight:400;margin:0;line-height:1.1}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gyul);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+/* top bar */
+header{background:var(--sea);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:14px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:44px;height:44px;image-rendering:pixelated}
+.logo h1{font-size:clamp(28px,4vw,40px)}
+.logo small{display:block;font-size:14px;opacity:.85}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{background:rgba(255,255,255,.14);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.25}
+.stat b{display:block;font-family:"Do Hyeon";font-size:24px;font-weight:400}
+.stat.hot{background:var(--gyul);color:#1b1000}
+/* office */
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:20px;padding-block:20px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.office{border-radius:20px;overflow:hidden;border:3px solid var(--ink);background:var(--wall);display:flex;flex-direction:column}
+.window{height:92px;background:linear-gradient(#8fd0ff,#bfe6ff 55%,#2d7fd6 56%,#1f5fbf);position:relative;border-bottom:6px solid #6b4a2b;overflow:hidden}
+.window::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 6px),#6b4a2b calc(25% - 6px) 25%)}
+.isle{position:absolute;bottom:38px;left:58%;width:90px;height:16px;background:#2f6d4f;border-radius:40px 40px 0 0}
+.sun{position:absolute;top:12px;left:12%;width:24px;height:24px;background:#ffd24a;box-shadow:0 0 0 4px rgba(255,210,74,.35)}
+.wave{position:absolute;bottom:14px;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,#fff 0 12px,transparent 12px 30px);opacity:.7;animation:drift 6s linear infinite}
+@keyframes drift{to{background-position:60px 0}}
+.sign{position:absolute;right:12px;top:10px;background:var(--gyul);color:#1b1000;font-family:"Do Hyeon";padding:2px 10px;border:2px solid #1b1000;font-size:15px}
+.floor{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:16px;background:repeating-conic-gradient(var(--floor1) 0 25%,var(--floor2) 0 50%) 0 0/40px 40px}
+@media(max-width:560px){.floor{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.desk{position:relative;border:3px solid transparent;border-radius:16px;background:transparent;padding:30px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;text-align:center}
+.desk:hover{background:rgba(255,255,255,.35)}
+.desk[aria-pressed=true]{border-color:var(--gyul);background:rgba(255,138,31,.14)}
+.desk svg.spr{width:72px;height:84px;image-rendering:pixelated;animation:bob 1.6s steps(2) infinite}
+.desk[data-state=idle] svg.spr{animation-duration:3.2s}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.table{width:92%;height:22px;background:#8a5a2b;border:3px solid #4d2f14;border-radius:4px;margin-top:-18px;position:relative}
+.table::after{content:"";position:absolute;left:12px;top:-16px;width:26px;height:16px;background:#2a3346;border:2px solid #111}
+.desk b{font-family:"Do Hyeon";font-weight:400;font-size:19px;line-height:1.1}
+.desk small{font-size:13px;color:var(--muted);line-height:1.2}
+.bubble{position:absolute;top:2px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;padding:2px 8px;border:2px solid var(--ink);border-radius:10px;background:var(--card);max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.bubble.wait{background:var(--gyul);color:#1b1000}
+.bubble.work{background:var(--sea);color:#fff;border-color:#0b2a5c}
+.ceo{grid-column:1/-1;display:flex;align-items:center;gap:10px;justify-content:center;font-size:14px;color:var(--muted);padding-top:4px}
+.ceo i{display:inline-block;width:46px;height:58px;background:#6b4a2b;border:3px solid #3d2812;border-radius:6px 6px 0 0;position:relative}
+.ceo i::after{content:"";position:absolute;right:6px;top:26px;width:6px;height:6px;background:#ffd24a}
+/* panel */
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.who{display:flex;gap:12px;align-items:center}
+.who svg{width:64px;height:76px;image-rendering:pixelated;background:var(--sunk);border-radius:12px;padding:4px}
+.who h2{font-size:30px}
+.who p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.now{background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:15px}
+.now b{font-family:"Do Hyeon";font-weight:400}
+textarea,input[type=text],select{width:100%;font-size:16px;border:2px solid var(--line);background:var(--sunk);border-radius:12px;padding:10px 12px}
+textarea{min-height:92px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--sea)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.chip:hover{border-color:var(--sea)}
+.btn{border:3px solid var(--ink);background:var(--card);border-radius:12px;padding:8px 16px;min-height:44px;font-family:"Do Hyeon";font-size:18px}
+.btn.go{background:var(--gyul);color:#1b1000}
+.btn.sea{background:var(--sea);color:#fff;border-color:#0b2a5c}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{font-size:13px;color:var(--muted)}
+.log{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
+.msg{border-radius:12px;padding:8px 12px;font-size:15px;background:var(--sunk)}
+.msg.me{background:var(--gyul2);align-self:flex-end;max-width:92%}
+.msg.them{border:2px solid var(--line);background:var(--card);max-width:96%}
+.msg .t{font-size:12px;color:var(--muted);display:block}
+.msg ol{margin:6px 0 0;padding-left:20px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--sea2);margin-left:4px}
+.tag.wait{background:var(--gyul);color:#1b1000}.tag.done{background:var(--ok);color:#fff}
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:3px solid var(--ink);margin-top:8px}
+.tabs button{border:3px solid var(--ink);border-bottom:0;background:var(--sunk);border-radius:12px 12px 0 0;padding:8px 16px;font-family:"Do Hyeon";font-size:19px;min-height:44px;flex:none}
+.tabs button[aria-selected=true]{background:var(--sea);color:#fff}
+section.view{padding:20px 0 40px}
+section.view > h2{font-size:clamp(26px,3vw,34px);margin-bottom:6px}
+section.view > p{margin:0 0 16px;color:var(--muted);max-width:70ch}
+.eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:16px}
+.ep{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:14px}
+@media(max-width:480px){.ep{grid-template-columns:minmax(0,1fr)}}
+.ep img,.ep .ph{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:var(--sea2)}
+.ep h3{font-size:24px}
+.ep dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:8px 0;font-size:14px}
+.ep dt{color:var(--muted)}.ep dd{margin:0;overflow-wrap:anywhere}
+.ep a{color:var(--sea)}
+.checks{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:10px;border-radius:12px;background:var(--sunk)}
+.checks b{font-family:"Do Hyeon";font-weight:400;font-size:17px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:36px;font-size:15px}
+.checks input{width:22px;height:22px;accent-color:var(--sea);flex:none}
+.seg{display:inline-flex;border:3px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:6px 14px;min-height:40px;font-size:15px}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
+.seg button.bad[aria-pressed=true]{background:var(--coral)}
+.seg button.mid[aria-pressed=true]{background:var(--gyul);color:#1b1000}
+.state{font-family:"Do Hyeon";font-size:16px;padding:2px 10px;border-radius:8px;background:var(--sea2);display:inline-block}
+.state.ok{background:var(--ok);color:#fff}
+table{width:100%;border-collapse:collapse;background:var(--card);border:3px solid var(--ink);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{background:var(--sunk);font-weight:400;font-family:"Do Hyeon";font-size:17px}
+.apps{display:grid;gap:12px}
+.ap{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.ap h3{font-size:22px}
+.ap p{margin:0;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.rule{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:14px}
+.rule h3{font-size:22px;margin-bottom:6px}
+.rule ul{margin:0;padding-left:20px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:0;list-style:none}
+.steps li{background:var(--sea2);border-radius:10px;padding:6px 10px;font-size:14px}
+.steps li b{font-family:"Do Hyeon";font-weight:400;margin-right:4px}
+.pc{background:var(--card);border:3px dashed var(--sea);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:15px;z-index:9;max-width:90vw}
+.banner{background:var(--gyul2);border-radius:12px;padding:8px 14px;font-size:14px;margin-top:12px}
+footer{border-top:3px solid var(--ink);background:var(--sea);color:#fff;font-size:13px}
+footer .wrap{padding-block:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="#fff"/><rect x="1" y="1" width="14" height="14" fill="#1f5fbf"/><rect x="2" y="10" width="12" height="2" fill="#8fd0ff"/><rect x="5" y="4" width="6" height="5" fill="#ff8a1f"/><rect x="7" y="3" width="2" height="1" fill="#3a8f3a"/><rect x="3" y="12" width="10" height="2" fill="#fff"/></svg>
+  <div><h1>여행쇼츠제작소</h1><small>숙소 릴스를 만드는 작은 회사 · 대표 지시로 움직입니다</small></div></div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<div class="wrap">
+  <div class="banner" id="banner" hidden></div>
+  <div class="main">
+    <div class="office" aria-label="사무실">
+      <div class="window"><div class="sun"></div><div class="isle"></div><div class="wave"></div><div class="sign">제주 사무실</div></div>
+      <div class="floor" id="floor"></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="review" aria-selected="true">9시 검토표</button>
+    <button role="tab" data-v="orders" aria-selected="false">지시함</button>
+    <button role="tab" data-v="approvals" aria-selected="false">승인함</button>
+    <button role="tab" data-v="rules" aria-selected="false">회사 규칙</button>
+  </nav>
+
+  <section class="view" id="v-review">
+    <h2>아침 9시 검토표</h2>
+    <p>영상마다 숙소 공식 홈페이지 확인 4칸을 대표님이 직접 체크합니다. 4칸이 모두 체크되고 판정이 '업로드'일 때만 업로드 승인 버튼이 열립니다.</p>
+    <div class="eps" id="eps"></div>
+  </section>
+
+  <section class="view" id="v-orders" hidden>
+    <h2>지시함</h2>
+    <p>대표님이 내린 지시가 모두 여기 쌓입니다. 앱 안의 직원 답장은 계획 확인이고, 실제 작업(숙소 찾기, 플로우, 일레븐랩스, 편집)은 Claude가 이 지시함을 읽고 처리한 뒤 상태를 바꿉니다.</p>
+    <div style="overflow-x:auto"><table class="stack"><thead><tr><th>시각</th><th>받는 직원</th><th>지시</th><th>상태</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+    <div class="pc" id="pcbox"></div>
+  </section>
+
+  <section class="view" id="v-approvals" hidden>
+    <h2>승인함</h2>
+    <p>돈이 들거나, 밖으로 올라가거나, 되돌릴 수 없는 일은 대표님 선택이 있어야 진행합니다.</p>
+    <div class="apps" id="apps"></div>
+  </section>
+
+  <section class="view" id="v-rules" hidden>
+    <h2>회사 규칙 (운영 규칙 v1.3.0)</h2>
+    <p>001편 섬오름을 실제로 만들어 본 방식이 기준입니다.</p>
+    <ul class="steps">
+      <li><b>1</b>숙소 찾기·홈페이지 확인</li><li><b>2</b>사진 7장 캡쳐</li><li><b>3</b>대본·자막</li><li><b>4</b>세로 사진 → 플로우 영상</li><li><b>5</b>목소리 2버전</li><li><b>6</b>PC 편집</li><li><b>7</b>9시 검토</li><li><b>8</b>업로드 승인</li>
+    </ul>
+    <div class="rules">
+      <div class="rule"><h3>숙소와 사진</h3><ul><li>쿠팡트래블에 있는 숙소만 고릅니다.</li><li>공식 홈페이지에서 운영 기간·시간·휴무를 반드시 확인하고 출처와 날짜를 적습니다.</li><li>사진은 쿠팡트래블 또는 공식 홈페이지 것만 씁니다. 블로그·인스타 사진은 쓰지 않습니다.</li><li>물 3장, 대표 공간 2장, 객실 2장.</li></ul></div>
+      <div class="rule"><h3>영상</h3><ul><li>첫 장면과 마지막 장면은 수영장.</li><li>플로우 Veo 3.1 Lite, 9:16. 창밖 풍경이 바뀌기 전 앞부분만 씁니다.</li><li>6% 확대로 Veo 표시를 가립니다.</li><li>1080×1920, 자막은 가운데, 오른쪽 위에 '광고'.</li></ul></div>
+      <div class="rule"><h3>목소리</h3><ul><li>일레븐랩스 Eleven v4, 윤해 목소리.</li><li>2버전을 만들어 대표님이 고릅니다.</li><li>숙소 실명 대신 관리번호와 6글자 별칭.</li></ul></div>
+      <div class="rule"><h3>대표 승인</h3><ul><li>숙소 확정, 유료 생성, 최종본, 업로드는 대표 승인 후.</li><li>홈페이지 체크 4칸 전에는 업로드 금지.</li><li>같은 단계 재시도는 2번까지, 그 뒤엔 대표님을 기다립니다.</li><li>"다음 명령까지 기다려"라고 하면 모두 멈춥니다.</li></ul></div>
+    </div>
+  </section>
+</div>
+<footer><div class="wrap">여행쇼츠제작소 · 사업제작소 5호기 · 앱의 기록은 대표님 계정의 저장소에 남고, Claude가 읽어 실제 작업에 씁니다.</div></footer>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const hm = ts => { if (!ts) return ""; const d = new Date(ts); return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
+let toastT; const toast = m => { const t=$("toast"); t.textContent=m; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,2600); };
+
+/* ---------- pixel sprites (original characters) ---------- */
+const BASE = [
+"............","............",
+"..FFFFFFFF..",".FFFFFFFFFF.",".FWWWWWWWWF.",".FWKWWWWKWF.",".FWWWWWWWWF.",".FBWWNNWWBF.","..FWWWWWWF..",
+"...CCCCCC...","..CCCCCCCC..","..WCCCCCCW..","...CC..CC...","...DD..DD..."];
+const STAFF = [
+ {id:"boss", name:"귤실장", animal:"여우", team:"총괄 실장", job:"하루 계획, 팀 배분, 대표 보고",
+  col:{F:"#e8742a",W:"#fff3e6",K:"#1b1b1b",B:"#ff9fb0",N:"#1b1b1b",C:"#1f5fbf",D:"#2a2a2a",H:"#ff9a1f",L:"#3a8f3a"},
+  over:{0:"....LL......",1:"...HHHHHH...",2:".FHHHHHHHHF."},
+  quick:["오늘 10편 계획 세워줘","진행 상황 보고해줘","002편 숙소 후보부터 시작해","다음 명령까지 기다려"]},
+ {id:"stay-planning", name:"탐탐", animal:"거북이", team:"숙소 발굴 & 기획팀", job:"쿠팡트래블 숙소 찾기, 홈페이지 운영 확인, 사진 7장",
+  col:{F:"#4f9a5a",W:"#cfeec0",K:"#1b1b1b",B:"#ffb0a0",N:"#2d5b33",C:"#8a5a2b",D:"#3b2a1a",T:"#d8b77a"},
+  over:{0:"...TTTTTT...",1:".TTTTTTTTTT."},
+  quick:["겨울 온수풀 숙소 3곳 찾아줘","섬오름 홈페이지 운영사항 확인해줘","강원 지역 숙소도 찾아줘","사진 7장 다시 골라줘"]},
+ {id:"script-copy", name:"글리", animal:"고양이", team:"대본 & 카피팀", job:"6문장 대본, 자막 줄바꿈, 캡션·해시태그",
+  col:{F:"#8d8fa3",W:"#f4f4f8",K:"#1b1b1b",B:"#ffa8c0",N:"#e46a8a",C:"#ff8a1f",D:"#2a2a2a",G:"#1b1b1b"},
+  over:{1:".FF......FF.",5:".FGKGWWGKGF."},
+  quick:["001편 대본 다른 버전 써줘","캡션을 더 짧게 다듬어줘","첫 3초 훅 5개 뽑아줘"]},
+ {id:"motion-audio", name:"루마", animal:"토끼", team:"영상 & 음성팀", job:"플로우 영상 7클립, 일레븐랩스 목소리, PC 편집",
+  col:{F:"#ffffff",W:"#ffe9ef",K:"#1b1b1b",B:"#ff9fb0",N:"#ff7a9a",C:"#26324a",D:"#2a2a2a",A:"#e8384f",E:"#ffc6d4"},
+  over:{0:"..FF....FF..",1:"..FE....EF..",4:"AFWWWWWWWWFA",5:"AFWKWWWWKWFA"},
+  quick:["목소리 2버전 만들어줘","최종 편집 다시 해줘","클립 앞 3초만 잘라서 확인해줘"]},
+ {id:"link-publish", name:"포포", animal:"펭귄", team:"링크 & 발행팀", job:"쿠팡 파트너스 링크, 인포크 블록, 업로드 패키지",
+  col:{F:"#1d2333",W:"#ffffff",K:"#1b1b1b",B:"#ffb0c0",N:"#ffb020",C:"#1f5fbf",D:"#ffb020",P:"#1f5fbf",Y:"#ffd24a"},
+  over:{0:"....PPPP....",1:"...PPYPPPP..",11:"..FCCCCCCF.."},
+  quick:["업로드 패키지 준비해줘","링크 블록 제목 정리해줘","릴스 올릴 시간 추천해줘"]}
+];
+const sprite = (s, cls="spr") => {
+  const rows = BASE.map((r,i) => s.over[i] ?? r); let px = "";
+  rows.forEach((r,y) => [...r].forEach((c,x) => { const f = s.col[c]; if (f) px += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${f}"/>`; }));
+  return `<svg class="${cls}" viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true">${px}</svg>`;
+};
+const byId = id => STAFF.find(s => s.id === id);
+
+/* ---------- state ---------- */
+const DEF_STATE = {boss:{state:"wait",task:"하루 10편 방식, 대표님 선택 대기"},"stay-planning":{state:"idle",task:"002편 대기"},"script-copy":{state:"idle",task:"001편 대본 완료"},"motion-audio":{state:"idle",task:"001편 최종본 v2 완료"},"link-publish":{state:"wait",task:"001편 업로드 승인 대기"}};
+const S = {sel:"boss", staff:{}, orders:[], eps:[], apps:[], db:null, sample:null, desktop:null, fsOn:false, busy:false, loaded:false};
+const stFor = id => ({...DEF_STATE[id], ...(S.staff[id]||{})});
+const STATE_TXT = {idle:"쉬는 중", work:"작업 중", wait:"대표 확인 대기"};
+
+function renderStats(){
+  const t = today(), eps = S.eps;
+  const done = eps.filter(e => e.status === "완성" || e.status === "검토대기").length;
+  const rev = eps.filter(e => e.verdict !== "upload" || !allChecked(e)).length;
+  const pend = S.apps.filter(a => a.status === "대기").length;
+  const open = S.orders.filter(o => o.status !== "완료").length;
+  $("stats").innerHTML = [["오늘 목표","10편"],["완성 영상",done+"편"],["검토 남음",rev+"편"],["처리 중 지시",open+"건"],["승인 대기",pend+"건",pend?"hot":""]]
+    .map(([a,b,c]) => `<div class="stat ${c||""}">${a}<b>${b}</b></div>`).join("");
+}
+function renderFloor(){
+  $("floor").innerHTML = STAFF.map(s => {
+    const st = stFor(s.id), n = S.orders.filter(o => o.to === s.id && o.status === "접수").length;
+    const bub = n ? `<span class="bubble wait">새 지시 ${n}건</span>` : `<span class="bubble ${st.state==="work"?"work":st.state==="wait"?"wait":""}">${esc(STATE_TXT[st.state]||st.state)}</span>`;
+    return `<button class="desk" data-id="${s.id}" data-state="${esc(st.state)}" aria-pressed="${s.id===S.sel}">${bub}${sprite(s)}<div class="table"></div><b>${s.name}</b><small>${s.team}</small></button>`;
+  }).join("") + `<div class="ceo"><i></i>대표실 · 직원을 누르면 지시할 수 있어요</div>`;
+}
+function renderPanel(){
+  const s = byId(S.sel), st = stFor(s.id);
+  const mine = S.orders.filter(o => o.to === s.id).slice(-6);
+  const log = mine.length ? mine.map(o => `<div class="msg me"><span class="t">대표 · ${hm(o.at)}<span class="tag ${o.status==="완료"?"done":o.status==="보류"?"wait":""}">${esc(o.status)}</span></span>${esc(o.text)}</div>` +
+      (o.reply ? `<div class="msg them"><span class="t">${s.name}</span>${esc(o.reply)}${Array.isArray(o.steps)&&o.steps.length?`<ol>${o.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}${o.approval?`<div class="note">대표 승인 필요: ${esc(o.approval)}</div>`:""}</div>` : "") +
+      (o.result ? `<div class="msg them"><span class="t">${s.name} · 결과</span>${esc(o.result)}</div>` : "")).join("")
+    : `<div class="note">아직 받은 지시가 없어요.</div>`;
+  $("panel").innerHTML = `
+    <div class="who">${sprite(s,"")}<div><h2>${s.name}</h2><p>${s.animal} · ${s.team}</p><p>${s.job}</p></div></div>
+    <div class="now"><b>지금:</b> ${esc(STATE_TXT[st.state]||st.state)} · ${esc(st.task)}</div>
+    <div class="log" id="log">${log}</div>
+    <form id="orderForm" class="row" style="flex-direction:column;align-items:stretch">
+      <label for="orderText" class="note">${s.name}에게 지시하기</label>
+      <textarea id="orderText" placeholder="예: ${esc(s.quick[0])}"></textarea>
+      <div class="chips">${s.quick.map(q=>`<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <div class="row"><button class="btn go" id="sendBtn" ${S.db?"":"disabled"}>지시 보내기</button><span class="note" id="sendNote">${S.db?"":"저장소 연결 중…"}</span></div>
+    </form>`;
+  const lg = $("log"); lg.scrollTop = lg.scrollHeight;
+}
+const allChecked = e => ["op","season","photo","source"].every(k => e.checks?.[k]);
+function renderEps(){
+  if (!S.eps.length){ $("eps").innerHTML = `<p class="note">${S.loaded?"아직 검토할 영상이 없어요.":"불러오는 중…"}</p>`; return; }
+  $("eps").innerHTML = S.eps.map(e => {
+    const ok = allChecked(e), up = e.verdict === "upload";
+    const C = [["op","운영사항 맞음 (공식 홈페이지 기준)"],["season","시설 현재 시즌 운영 중"],["photo","홈페이지·쿠팡 사진 사용 확인"],["source","사진 출처 맞음"]];
+    const nick = e.nickname ? esc(e.nickname) : "미정";
+    const cands = Array.isArray(e.nickCands) ? e.nickCands : [];
+    return `<article class="ep" data-id="${esc(e.id)}">
+      ${e.thumb==="001"?`<img src="img/001.jpg" alt="${esc(e.no)}편 첫 장면, 바다 앞 수영장">`:`<div class="ph"></div>`}
+      <div>
+        <div class="row" style="justify-content:space-between"><h3>${esc(e.no)} ${nick}</h3><span class="state ${e.approved?"ok":""}">${e.approved?"업로드 승인됨":esc(e.status||"")}</span></div>
+        <dl><dt>숙소</dt><dd>${esc(e.hotel)} (${esc(e.region)})</dd>
+        <dt>영상</dt><dd>${esc(e.length)} · ${esc(e.video)}</dd>
+        <dt>쿠팡</dt><dd>${/^https:\/\//.test(e.coupang||"")?`<a href="${esc(e.coupang)}">상품 페이지</a>`:"없음"}</dd>
+        <dt>홈페이지</dt><dd>${/^https:\/\//.test(e.homepage||"")?`<a href="${esc(e.homepage)}">${esc(e.homepage)}</a>`:"Claude 확인 전"}${e.hpNote?` · ${esc(e.hpNote)}`:""}</dd></dl>
+        ${cands.length && !e.nickname ? `<div class="row"><label class="note" for="nk-${esc(e.id)}">6글자 별칭</label><select id="nk-${esc(e.id)}" data-nick="${esc(e.id)}" style="width:auto"><option value="">고르기</option>${cands.map(c=>`<option>${esc(c)}</option>`).join("")}</select></div>`:""}
+        <div class="checks"><b>대표 확인 체크박스</b>${C.map(([k,l])=>`<label><input type="checkbox" data-ck="${k}" ${e.checks?.[k]?"checked":""} ${e.approved?"disabled":""}>${l}</label>`).join("")}</div>
+        <div class="row"><div class="seg" role="group" aria-label="판정">
+          <button data-vd="upload" aria-pressed="${up}" ${e.approved?"disabled":""}>업로드</button><button class="mid" data-vd="fix" aria-pressed="${e.verdict==="fix"}" ${e.approved?"disabled":""}>수정</button><button class="bad" data-vd="drop" aria-pressed="${e.verdict==="drop"}" ${e.approved?"disabled":""}>버림</button></div>
+          <button class="btn sea" data-approve ${ok&&up&&!e.approved?"":"disabled"}>업로드 승인</button></div>
+        <input type="text" data-memo placeholder="수정할 점 메모" value="${esc(e.memo||"")}" style="margin-top:8px" ${e.approved?"disabled":""}>
+        ${!ok&&!e.approved?`<p class="note">체크 ${["op","season","photo","source"].filter(k=>e.checks?.[k]).length}/4 · 4칸 모두 체크해야 업로드할 수 있어요.</p>`:""}
+      </div></article>`;
+  }).join("");
+}
+function renderOrders(){
+  $("orderRows").innerHTML = S.orders.length ? S.orders.slice().reverse().map(o => `<tr><td>${hm(o.at)}</td><td>${esc(byId(o.to)?.name||o.to)}</td><td>${esc(o.text)}${o.result?`<div class="note">결과: ${esc(o.result)}</div>`:""}</td><td><span class="tag ${o.status==="완료"?"done":o.status==="보류"?"wait":""}">${esc(o.status)}</span></td></tr>`).join("")
+    : `<tr><td colspan="4" class="note">${S.loaded?"아직 지시가 없어요. 사무실에서 직원을 눌러 지시해 보세요.":"불러오는 중…"}</td></tr>`;
+}
+function renderApps(){
+  $("apps").innerHTML = S.apps.length ? S.apps.map(a => `<div class="ap" data-id="${esc(a.id)}"><div class="row" style="justify-content:space-between"><h3>${esc(a.title)}</h3><span class="tag ${a.status==="대기"?"wait":"done"}">${esc(a.status)}</span></div><p>${esc(a.detail)}</p>
+    ${Array.isArray(a.options)&&a.options.length?`<div class="chips">${a.options.map((op,i)=>`<button class="chip" data-pick="${i}" ${a.status!=="대기"?"disabled":""} aria-pressed="${a.choice===op}" style="${a.choice===op?"background:var(--sea);color:#fff":""}">${esc(op)}</button>`).join("")}</div>`:""}
+    ${a.choice?`<p>선택: <b>${esc(a.choice)}</b> · ${hm(a.decidedAt)}</p>`:""}</div>`).join("") : `<p class="note">${S.loaded?"승인 대기 항목이 없어요.":"불러오는 중…"}</p>`;
+}
+function renderPc(){
+  const d = S.desktop, can = !!d?.fs;
+  let html = `<b style="font-family:'Do Hyeon';font-weight:400;font-size:19px">PC 폴더로 지시함 내보내기</b>`;
+  if (can) html += `<p class="note">켜 두면 지시함과 검토표가 D:/클로드/사업제작소/여행쇼츠제작소/ 에 파일로 저장돼서, PC에서 일하는 Claude가 바로 읽을 수 있어요.</p><div class="row"><button class="btn ${S.fsOn?"":"sea"}" id="fsBtn">${S.fsOn?"자동 저장 끄기":"자동 저장 켜기"}</button><span class="note" id="fsMsg"></span></div>`;
+  else html += `<p class="note">Claude 데스크톱 앱에 이 앱을 설치하면 PC 폴더로 자동 저장할 수 있어요.</p><div class="row" id="inst"></div>`;
+  $("pcbox").innerHTML = html;
+  if (!can && d?.install) d.install.state().then(st => { if (st==="available") $("inst").innerHTML = `<button class="btn sea" id="instBtn">데스크톱 앱으로 설치</button>`; else if (st==="installed") $("inst").innerHTML = `<span class="note">이미 설치됨. 데스크톱 앱에서 열어 주세요.</span>`; }).catch(()=>{});
+}
+const renderAll = () => { renderStats(); renderFloor(); renderPanel(); renderEps(); renderOrders(); renderApps(); };
+
+/* ---------- events ---------- */
+document.addEventListener("click", async ev => {
+  const desk = ev.target.closest(".desk"); if (desk){ S.sel = desk.dataset.id; renderFloor(); renderPanel(); return; }
+  const chip = ev.target.closest("[data-q]"); if (chip){ $("orderText").value = chip.dataset.q; $("orderText").focus(); return; }
+  const tab = ev.target.closest("[role=tab]"); if (tab){ showTab(tab.dataset.v); return; }
+  const ep = ev.target.closest(".ep");
+  if (ep && ev.target.closest("[data-vd]")){ await patchEp(ep.dataset.id, {verdict: ev.target.closest("[data-vd]").dataset.vd}); return; }
+  if (ep && ev.target.closest("[data-approve]")){ await approveEp(ep.dataset.id); return; }
+  const pick = ev.target.closest("[data-pick]"); if (pick){ await pickApp(pick.closest(".ap").dataset.id, +pick.dataset.pick); return; }
+  if (ev.target.id === "fsBtn"){ await toggleFs(); return; }
+  if (ev.target.id === "instBtn"){ try { await S.desktop.install.request(); } catch(e){ toast("설치를 시작하지 못했어요."); } }
+});
+document.addEventListener("change", async ev => {
+  const ep = ev.target.closest(".ep"); if (!ep) return;
+  if (ev.target.dataset.ck){ const e = S.eps.find(x=>x.id===ep.dataset.id); await patchEp(ep.dataset.id, {checks:{...(e.checks||{}), [ev.target.dataset.ck]: ev.target.checked}, checkedAt: Date.now()}); }
+  else if (ev.target.dataset.nick !== undefined && ev.target.value){ await patchEp(ep.dataset.id, {nickname: ev.target.value}); toast("별칭을 저장했어요: "+ev.target.value); }
+  else if (ev.target.dataset.memo !== undefined){ await patchEp(ep.dataset.id, {memo: ev.target.value}); }
+});
+document.addEventListener("submit", async ev => {
+  if (ev.target.id !== "orderForm") return; ev.preventDefault();
+  const text = $("orderText").value.trim(); if (!text || !S.db || S.busy) return;
+  S.busy = true; $("sendBtn").disabled = true;
+  const s = byId(S.sel), id = "o" + Date.now().toString(36);
+  const order = {to:s.id, text, status:"접수", at:Date.now(), by:"대표"};
+  try { await S.db.doc("orders/"+id).set(order); toast(s.name+"에게 지시를 보냈어요."); }
+  catch(e){ toast("저장하지 못했어요. 잠시 뒤 다시 보내 주세요."); S.busy=false; $("sendBtn").disabled=false; return; }
+  $("orderText").value = "";
+  if (S.sample){
+    $("sendNote").textContent = s.name+"가 답장을 쓰는 중…";
+    try {
+      const r = await S.sample.json(`너는 가상 회사 '여행쇼츠제작소'의 직원 ${s.name}(${s.animal}, ${s.team})이다. 담당: ${s.job}.
+회사 규칙: 쿠팡트래블 숙소만, 공식 홈페이지 운영사항 확인 필수, 사진은 쿠팡트래블·공식 홈페이지만, 첫·마지막 장면 수영장, 플로우 Veo 3.1 Lite 9:16, 일레븐랩스 2버전, PC ffmpeg 편집, 숙소 확정·유료 생성·최종본·업로드는 대표 승인 필요.
+대표님의 지시: """${text}"""
+대표님께 존댓말로 짧게 답하라. 실제 작업은 나중에 Claude가 지시함을 읽고 하므로, 지금은 무엇을 어떤 순서로 할지만 약속한다. 결과를 지어내지 말 것.
+JSON만 출력: {"reply":"두 문장 이내 답장","steps":["단계1","단계2","단계3"],"approval":"대표 승인이 필요한 지점, 없으면 빈 문자열"}`, {modelTier:"quick"});
+      const up = {reply:String(r?.reply||"").slice(0,400), steps:(Array.isArray(r?.steps)?r.steps:[]).slice(0,5).map(x=>String(x).slice(0,120)), approval:String(r?.approval||"").slice(0,160)};
+      const snap = await S.db.doc("orders/"+id).get();
+      if (snap.exists && snap.data().status === "접수") await S.db.doc("orders/"+id).update(up);
+      $("sendNote").textContent = "";
+    } catch(e){ $("sendNote").textContent = e?.code==="not_granted" ? "" : "답장은 못 받았지만 지시는 저장됐어요."; if (e?.code==="not_granted") S.sample = null; }
+  }
+  S.busy = false; if ($("sendBtn")) $("sendBtn").disabled = false;
+});
+function showTab(v){
+  document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.v===v));
+  ["review","orders","approvals","rules"].forEach(x => $("v-"+x).hidden = x!==v);
+  if (v==="orders") renderPc();
+}
+async function patchEp(id, data){
+  if (!S.db) return toast("저장소 연결 중이에요.");
+  try { await S.db.doc("episodes/"+id).update(data); } catch(e){ toast("저장하지 못했어요."); }
+}
+async function approveEp(id){
+  const e = S.eps.find(x=>x.id===id); if (!e || !allChecked(e) || e.verdict!=="upload") return;
+  try { await S.db.doc("episodes/"+id).update({approved:true, approvedAt:Date.now(), status:"업로드 승인"});
+    const a = S.apps.find(x => x.ep === id && x.kind === "upload" && x.status === "대기");
+    if (a) await S.db.doc("approvals/"+a.id).update({status:"승인", choice:"업로드 승인", decidedAt:Date.now()});
+    toast(e.no+"편 업로드를 승인했어요. 포포가 업로드 준비를 합니다.");
+  } catch(err){ toast("저장하지 못했어요."); }
+}
+async function pickApp(id, i){
+  const a = S.apps.find(x=>x.id===id); if (!a || a.status!=="대기") return;
+  const choice = a.options[i];
+  try { await S.db.doc("approvals/"+id).update({status:"결정", choice, decidedAt:Date.now()});
+    if (a.kind==="nickname" && a.ep) await S.db.doc("episodes/"+a.ep).update({nickname:choice});
+    toast("선택을 저장했어요: "+choice);
+  } catch(e){ toast("저장하지 못했어요."); }
+}
+
+/* ---------- PC folder ---------- */
+const FS_ROOT = "D:/클로드/사업제작소/여행쇼츠제작소";
+let fsTimer;
+async function toggleFs(){
+  if (S.fsOn){ S.fsOn=false; try{localStorage.setItem("ts_fs","0")}catch(e){} renderPc(); return; }
+  try { const r = await S.desktop.permissions.request(["full-access"]); if (r?.["full-access"]!=="granted") return toast("폴더 권한을 받지 못했어요."); } catch(e){ return toast("폴더 권한을 받지 못했어요."); }
+  S.fsOn = true; try{localStorage.setItem("ts_fs","1")}catch(e){} renderPc(); fsSave();
+}
+function fsSave(){
+  if (!S.fsOn || !S.desktop?.fs) return; clearTimeout(fsTimer);
+  fsTimer = setTimeout(async () => {
+    const fs = S.desktop.fs, m = $("fsMsg");
+    try { await fs.mkdir(FS_ROOT, {recursive:true});
+      await fs.writeFile(FS_ROOT+"/지시함.json", JSON.stringify({savedAt:new Date().toString(), orders:S.orders}, null, 2), "utf8");
+      await fs.writeFile(FS_ROOT+"/검토표.json", JSON.stringify({savedAt:new Date().toString(), episodes:S.eps, approvals:S.apps}, null, 2), "utf8");
+      if (m) m.textContent = "저장됨 "+hm(Date.now());
+    } catch(e){ if (m) m.textContent = "저장 실패: 폴더 권한을 확인해 주세요."; }
+  }, 1200);
+}
+
+/* ---------- boot ---------- */
+renderAll();
+(async () => {
+  const use = n => Promise.resolve(window.claude?.use?.(n) ?? null).catch(() => null);
+  use("desktop").then(d => { S.desktop = d; try { S.fsOn = !!d?.fs && localStorage.getItem("ts_fs")==="1"; } catch(e){} if (!$("v-orders").hidden) renderPc(); fsSave(); });
+  use("sample").then(s => S.sample = s);
+  const slow = setTimeout(() => { if (!S.loaded){ $("banner").hidden=false; $("banner").textContent="저장소 연결이 늦어지고 있어요. 화면은 기본값으로 보여 드려요."; } }, 10000);
+  const db = await use("db");
+  if (!db){ clearTimeout(slow); $("banner").hidden=false; $("banner").textContent="로그인한 상태에서 열면 지시와 체크가 저장돼요."; S.loaded=true; renderAll(); return; }
+  S.db = db; renderPanel();
+  const done = () => { clearTimeout(slow); $("banner").hidden = true; S.loaded = true; };
+  db.collection("staff").onSnapshot(q => { S.staff = {}; q.docs.forEach(d => S.staff[d.id] = d.data()); renderFloor(); renderPanel(); }, () => {});
+  db.collection("orders").onSnapshot(q => { done(); S.orders = q.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)); renderStats(); renderFloor(); if (!S.busy) renderPanel(); renderOrders(); fsSave(); }, () => done());
+  db.collection("episodes").onSnapshot(q => { done(); S.eps = q.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>String(a.no).localeCompare(String(b.no))); renderStats();
+    const a = document.activeElement; if (!(a && a.matches("[data-memo]"))) renderEps(); fsSave(); }, () => done());
+  db.collection("approvals").onSnapshot(q => { done(); S.apps = q.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0)); renderStats(); renderApps(); fsSave(); }, () => done());
+})();
+}
+</script>
+</body>
+</html>
