@@ -19,8 +19,7 @@
   ├── AGENT 02 온라인쇼핑몰 판매      ← agents/online-shop/
   ├── AGENT 03 온라인 마케팅(인스타·스레드·X) ← agents/online-marketing/
   ├── AGENT 04 온라인 출판사          ← agents/online-publishing/
-  ├── AGENT 05 여행쇼츠제작소         ← agents/travel-shorts/
-  └── AGENT 06~ 신규 서브에이전트      ← agents/_template/ 으로 생성
+  └── AGENT 05~ 신규 서브에이전트      ← agents/_template/ 으로 생성
         └── 각 에이전트 내부: 4개 실무 팀 (기획 → 제작 → 검수·패키징 → 운영·개선)
 ```
 
@@ -205,7 +204,6 @@ agents/
   online-shop/                    ← AGENT 02
   online-marketing/               ← AGENT 03
   online-publishing/              ← AGENT 04
-  travel-shorts/                  ← AGENT 05
     manifest.json
     orchestrator_rules.md
     CHANGELOG.md
@@ -214,3 +212,10 @@ docs/
   new-agent-guide.md              ← 신규 에이전트 추가 절차
 runs/                             ← 실행 기록 (자동 생성)
 ```
+
+
+---
+
+## 11. 사업제작소 밖에서 운영하는 사업
+
+- **여행쇼츠제작소**(2026-12-15 대표 지시로 사업제작소에서 분리): 전용 앱 https://claude.ai/artifact/UjkAVSeD3HqMea43UVcTbx 에서만 지시·검토합니다. 규칙 원본은 대표님 PC `D:\클로드\사업제작소\2. 에이전트 규칙\travel-shorts`, 이 저장소의 `standalone/travel-shorts/` 는 참고용 사본입니다. 메인 에이전트는 여행쇼츠 일을 배분하지 않습니다.
