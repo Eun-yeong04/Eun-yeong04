@@ -1,0 +1,25 @@
+{
+  "id": "coloring-studio",
+  "name": "컬러링 스튜디오",
+  "version": "2.0.0-draft",
+  "status": "draft",
+  "replaces": "online-publishing@1.1.0",
+  "lines": {
+    "kdp": ["trend-planning", "kdp-lineart", "kdp-release"],
+    "etsy": ["trend-planning", "etsy-design", "etsy-shop"]
+  },
+  "teams": [
+    {"id": "trend-planning", "name": "트렌드 기획실", "prompt": "teams/trend-planning/prompt.md"},
+    {"id": "kdp-lineart", "name": "컬러링 도안팀", "prompt": "teams/kdp-lineart/prompt.md"},
+    {"id": "kdp-release", "name": "KDP 출간팀", "prompt": "teams/kdp-release/prompt.md"},
+    {"id": "etsy-design", "name": "Etsy 디자인팀", "prompt": "teams/etsy-design/prompt.md"},
+    {"id": "etsy-shop", "name": "Etsy 상점팀", "prompt": "teams/etsy-shop/prompt.md"}
+  ],
+  "requires_approval": [
+    "기획서 확정",
+    "KDP 표지·Etsy 대표 이미지 최종안",
+    "KDP·Etsy 등록과 판매가",
+    "외부 유료 API 호출 직전"
+  ],
+  "retry_limit": 2
+}
