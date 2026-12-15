@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-15",
   "agents": [
     {
       "id": "main-orchestrator",
@@ -57,23 +57,6 @@
         "SNS",
         "캠페인 홍보",
         "카드뉴스"
-      ]
-    },
-    {
-      "id": "online-publishing",
-      "no": "04",
-      "name": "온라인 출판사",
-      "role": "sub_agent",
-      "status": "active",
-      "path": "agents/online-publishing/",
-      "triggers": [
-        "출판",
-        "책",
-        "전자책",
-        "스토리북",
-        "원고",
-        "EPUB",
-        "도서"
       ]
     }
   ]
