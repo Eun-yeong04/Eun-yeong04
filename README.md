@@ -20,7 +20,7 @@
 | [`agents/youtube-shorts/`](agents/youtube-shorts/) | AGENT 01 유튜브 쇼츠제작소 + 4개 팀 프롬프트 |
 | [`agents/online-shop/`](agents/online-shop/) | AGENT 02 온라인쇼핑몰 판매 + 4개 팀 프롬프트 |
 | [`agents/online-marketing/`](agents/online-marketing/) | AGENT 03 온라인 마케팅(인스타·스레드·X) + 4개 팀 프롬프트 |
-| [`agents/online-publishing/`](agents/online-publishing/) | AGENT 04 온라인 출판사 + 4개 팀 프롬프트 |
+| [`standalone/online-publishing/`](standalone/online-publishing/) | (독립) 온라인 출판사 — 2026-12-15 별도 프로젝트 '온라인 출판사'로 분리, 사업제작소에서는 쓰지 않음 |
 | [`agents/_template/`](agents/_template/) | 신규 에이전트 복사용 기본 틀 (기획·리서치 / 제작·실행 / 검수·패키징 / 운영·개선) |
 | [`agents/_schema/manifest.schema.json`](agents/_schema/manifest.schema.json) | 에이전트 정의 검증 규칙 |
 | [`agents/registry.json`](agents/registry.json) | 등록된 에이전트 목록 (대시보드가 읽는 파일) |
