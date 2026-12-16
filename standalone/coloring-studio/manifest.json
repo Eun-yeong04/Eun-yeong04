@@ -1,0 +1,193 @@
+{
+  "id": "coloring-studio",
+  "name": "컬러링 스튜디오",
+  "version": "2.0.0",
+  "status": "active",
+  "approved": "2026-12-16 대표님",
+  "succeeds": "online-publishing@1.1.0",
+  "succession_note": "v1 폴더는 그대로 둔다. v1에서 진행 중이던 책은 v1 규칙으로 마무리(orchestrator_rules.md 10절).",
+  "orchestrator": {
+    "id": "chief",
+    "name": "편집장",
+    "prompt": "teams/chief/prompt.md"
+  },
+  "planning": {
+    "team": "trend-planning",
+    "initial_plans_per_run_id": 1,
+    "revisions": "같은 run 안 수정판(plan.md vN) + 재승인",
+    "shared_by_lines": [
+      "kdp",
+      "etsy"
+    ]
+  },
+  "lines": {
+    "kdp": [
+      "kdp-lineart",
+      "kdp-release"
+    ],
+    "etsy": [
+      "etsy-design",
+      "etsy-shop"
+    ]
+  },
+  "line_rules": {
+    "start_after": "plan.md 대표님 승인",
+    "etsy_reuse_of_kdp_art_waits_for": "kdp-lineart lineart_qa.md 통과"
+  },
+  "teams": [
+    {
+      "id": "trend-planning",
+      "app_id": "trend",
+      "name": "트렌드 기획실",
+      "prompt": "teams/trend-planning/prompt.md"
+    },
+    {
+      "id": "kdp-lineart",
+      "app_id": "lineart",
+      "name": "컬러링 도안팀",
+      "prompt": "teams/kdp-lineart/prompt.md"
+    },
+    {
+      "id": "kdp-release",
+      "app_id": "kdp",
+      "name": "KDP 출간팀",
+      "prompt": "teams/kdp-release/prompt.md"
+    },
+    {
+      "id": "etsy-design",
+      "app_id": "etsyDesign",
+      "name": "Etsy 디자인팀",
+      "prompt": "teams/etsy-design/prompt.md"
+    },
+    {
+      "id": "etsy-shop",
+      "app_id": "etsyShop",
+      "name": "Etsy 상점팀",
+      "prompt": "teams/etsy-shop/prompt.md"
+    }
+  ],
+  "requires_approval": [
+    {
+      "kind": "plan",
+      "what": "기획서 확정과 수정판"
+    },
+    {
+      "kind": "cover",
+      "what": "KDP 표지·Etsy 대표 이미지 최종안"
+    },
+    {
+      "kind": "paid_api",
+      "what": "외부 유료 API 호출 직전(호출 횟수·비용 상한 포함)"
+    },
+    {
+      "kind": "lowcontent_exception",
+      "what": "KDP 로우콘텐츠 예외 분류"
+    },
+    {
+      "kind": "ai_listing_image",
+      "what": "AI로 만든·편집한 Etsy 리스팅 이미지 사용"
+    }
+  ],
+  "owner_only_actions": [
+    "로그인",
+    "파일 업로드",
+    "등록 화면 입력",
+    "초안 저장",
+    "KDP 출간 제출",
+    "Etsy 상품 게시",
+    "판매가 설정",
+    "결제",
+    "세금 정보 입력"
+  ],
+  "approval_record_fields": [
+    "approval_id",
+    "run_id",
+    "item_id",
+    "kind",
+    "target_file_version",
+    "choice",
+    "requested_at",
+    "decided_at",
+    "decided_by",
+    "scope",
+    "state"
+  ],
+  "approval_invalidated_when": "승인받은 산출물이 바뀌면",
+  "retry": {
+    "limit": 2,
+    "counts_first_run": false,
+    "applies_to": "비용 없는 로컬 작업만",
+    "paid_api": "자동 재시도 금지, paid_api_log 확인 후 재승인",
+    "kdp_weekly_limit": "재시도 없이 다음 주로"
+  },
+  "limits": {
+    "kdp_paperback_new_titles_per_week": 2,
+    "kdp_paperback_first_submissions_per_week": 2,
+    "kdp_week_reset": "일요일 00:00 UTC",
+    "kdp_scope": "계정 전체",
+    "etsy_listings_prepared_per_day_kst": 5,
+    "etsy_daily_limit_type": "스튜디오 기준(공식 아님)",
+    "allocation": "편집장이 한 건씩 배정, 남은 한도 = 한도 − (확정 + 배정 중), 같은 id·종류는 한 번만"
+  },
+  "policy_checked": "2026-12-16",
+  "human_input_check": {
+    "not_approvable_by_button": true,
+    "steps": [
+      "생성 전: 대표님 프롬프트 원문",
+      "생성 후: 대표님 선택·수정 기록",
+      "최종 검수: 상품id·버전·기록·확인자 대조, 빈칸이면 blocked"
+    ]
+  },
+  "approval_states": [
+    "pending",
+    "approved",
+    "changes",
+    "invalidated"
+  ],
+  "resume_condition": "approved 이고 run_id·item_id·kind·대상 파일 경로와 버전이 모두 일치할 때만. 이전 실행의 승인은 자동 적용 안 함",
+  "item_states": [
+    "working",
+    "waiting_approval",
+    "blocked",
+    "done",
+    "hold"
+  ],
+  "studio_ledger": {
+    "pc_path": "D:\\클로드\\온라인출판사\\기록\\coloring-studio\\studio\\",
+    "repo_path": "runs/studio/coloring-studio/",
+    "writer": "chief (한 번에 한 건씩)",
+    "files": {
+      "status.json": "진행 상태 원본",
+      "approvals.md": "승인 원본",
+      "directives.md": "일반 지시(승인 아님)",
+      "limits_log.md": "KDP 주간·Etsy 하루 한도 배정·확정",
+      "paid_api_log.md": "유료 API 사용 기록"
+    },
+    "app": "staff·items·log·kdpWeek는 보기용, approvals·directives는 대표님 입력. 옮긴 뒤에도 불일치면 작업 중단"
+  },
+  "research_rule": "Etsy·아마존 상품 페이지 정보(사람이 본 것 포함)는 AI에 입력하지 않음. 대표님 결론만 기획에 사용.",
+  "material_blocks": {
+    "what": "대표님 프롬프트 원문, 선택·수정 기록, 상업 이용 권리 근거",
+    "state": "blocked",
+    "release": "자료 받은 뒤 재검사 통과(승인 버튼으로 해제 불가)"
+  },
+  "item_id_rule": "스튜디오 전체 유일, 편집장 발급 <line>-<YYYYMMDD>-<NN>",
+  "reg_steps": {
+    "kdp": [
+      "local_qa_done",
+      "upload_waiting",
+      "previewer_check",
+      "fix_needed",
+      "ready_to_submit",
+      "submitted_confirmed"
+    ],
+    "etsy": [
+      "ready_to_publish",
+      "publish_waiting",
+      "fix_needed",
+      "published_confirmed"
+    ]
+  },
+  "paid_api_rule": "호출 전 남은 횟수 ≥1 이고 다음 호출 최대 비용 ≤ 남은 승인 금액. 모르면 보류",
+  "outputs": "runs/<run_id>/coloring-studio/<team>/output/<item_id>/ (qa_report·handoff 포함). 예외: trend-planning/output/plan.md, chief/output/handoff.md"
+}
